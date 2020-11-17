@@ -18,7 +18,7 @@ Read about building [hierarchical links](https://docs.gitlab.com/ee/user/markdow
   - [Designs](./Product Documentation/Product Designs) - you might store and version control product designs here
 <br /><br />
 ### Wiki Navigation
-To navigate your wiki, you may elect to use the _sidebar page.  There are two primary benefits.  First, the standard wiki file structure on the right margin is a little awkward to navigate. In the _sidebar markdown file, you can create the levels, layouts and available links in a specific manner. Second, you may want to include links to shared drives or other external resources.  The default navigation only provides  links to local wiki pages.
+To navigate your wiki, you may elect to use the _sidebar page ([Customizing the Sidebar](https://docs.gitlab.com/ee/user/project/wiki/#customizing-sidebar)).  There are two primary benefits.  First, the standard wiki file structure on the right margin is a little awkward to navigate. In the _sidebar markdown file, you can create the levels, layouts and available links in a specific manner. Second, you may want to include links to shared drives or other external resources.  The default navigation only provides  links to local wiki pages.
 
 Steps:
 1. From the wiki home, create a new page titled "_sidebar".
