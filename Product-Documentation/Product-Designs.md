@@ -2,7 +2,7 @@
 
 ### In the agile methodology, designs take shape progressively.  Some early modeling or design, however, usually must be done to establish a foundation for all remaining work.  Follow software engineering principles and practices to avoid rework or refactoring.
 
-### This table is just a small example of the type of designs or models you could and should develop over the course of your project.  Update and edit it to reflect your project.
+### This table is just a small example of the type of designs or models you could and should develop over the course of your project.  Update and edit this page and table to reflect your project.
 
 ## Diagrams
 | Type | Description | Link |
