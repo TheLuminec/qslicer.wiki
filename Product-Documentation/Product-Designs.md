@@ -2,6 +2,18 @@
 
 ### In the agile methodology, designs take shape progressively.  Some early modeling or design, however, usually must be done to establish a foundation for all remaining work.  Follow software engineering principles and practices to avoid rework or refactoring.
 
+### Here is a list of references regarding agile design and documentation practices:
+1. [Domain Driven Design](http://en.wikipedia.org/wiki/Domain_driven_design)
+1. [Design by Contract](http://en.wikipedia.org/wiki/Design_by_contract)
+1. [Document Continuously](http://agilemodeling.com/essays/documentContinuously.htm)
+1. [Look Ahead Modeling](http://agilemodeling.com/essays/modelAhead.htm)
+1. [Multiple Models](http://agilemodeling.com/artifacts/)
+1. [Quick Design Session](https://www.agilealliance.org/glossary/quickdesign/)
+1. [Simple Design](http://guide.agilealliance.org/guide/simple-design.html)
+1. [SOLID](http://en.wikipedia.org/wiki/SOLID_(object-oriented_design))
+
+
+
 ### This table is just a small example of the type of designs or models you could and should develop over the course of your project.  Update and edit this page and table to reflect your project.
 
 ## Diagrams
