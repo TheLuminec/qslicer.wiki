@@ -3,3 +3,5 @@ Complete the steps for risk management:
 2. Risk Analysis
 3. Risk Mitigation
 4. Risk Monitoring
+
+![image](uploads/e354b6ca57f9e31de4386ad02a42165b/image.png)
