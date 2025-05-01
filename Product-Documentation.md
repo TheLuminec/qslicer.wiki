@@ -1,4 +1,4 @@
-Include content regarding the product including but not limited to:
+Include content regarding the product and its development, including but not limited to:
 
 1. Requirements
 1. Designs
