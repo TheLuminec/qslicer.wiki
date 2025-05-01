@@ -14,7 +14,7 @@ If machine learning work extends over **multiple sprints**, your planning should
    - Assign issues to milestones so you can track sprint-specific progress.
 
 #### 3. **Break the Epic Into Smaller, Sprint-Sized Issues**
-Each issue should be achievable within a single sprint. Here’s an example breakdown:
+Each issue should be achievable within a single sprint. **Here’s an example breakdown**:
 
 ---
 
