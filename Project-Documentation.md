@@ -2,33 +2,39 @@ The processes and practices used during the execution of a project.  Ensure the 
 
 Include content and materials pertaining to the planning and management of the following:
 
-<h3>Scope</h3>
+
+## Scope
 
 Collecting requirements, defining scope, planning milestones, controlling scope over the course of the project
 
-<h3>Benefits</h3>
-Document the tangible and intangible benefits of completing the project successfully. 
+## Benefits
 
-<h3>Project Quality</h3>
-Specify the quality standards and processes that will be used throughout the project lifecycle. 
+Document the tangible and intangible benefits of completing the project successfully.
 
-<h3>Team (or Human Resources)</h3>
-Outlines how the project team will be organized, staffed, and managed, including roles, responsibilities, and communication. 
+## Project Quality
 
-<h3>Stakeholders</h3>
-Defines how stakeholders will be identified, engaged, and managed throughout the project. 
+Specify the quality standards and processes that will be used throughout the project lifecycle.
 
-<h3>Communication</h3>
-Plan defines how information will be communicated to all stakeholders, including frequency, methods, and content. 
+## Team (or Human Resources)
 
-<h3>Schedule</h3>
-Outline how the project schedule will be developed, managed, and controlled, including tasks, timelines, and milestones. 
+Outlines how the project team will be organized, staffed, and managed, including roles, responsibilities, and communication.
 
-<h3>Cost</h3>
-Details how the project's budget will be managed, including cost estimation, budgeting, and cost control. [_Not typically relevant in capstone_]
+## Stakeholders
 
-<h3>Risk</h3>
-Identify, analyze, and manage potential risks that could impact the project. 
+Defines how stakeholders will be identified, engaged, and managed throughout the project.
 
+## Communication
 
+Plan defines how information will be communicated to all stakeholders, including frequency, methods, and content.
 
+## Schedule
+
+Outline how the project schedule will be developed, managed, and controlled, including tasks, timelines, and milestones.
+
+## Cost
+
+Details how the project's budget will be managed, including cost estimation, budgeting, and cost control. \[Not typically relevant in capstone\]
+
+## Risk
+
+Identify, analyze, and manage potential risks that could impact the project.
