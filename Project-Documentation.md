@@ -7,7 +7,7 @@ Include content and materials pertaining to the planning and management of the f
 Collecting requirements, defining scope, planning milestones, controlling scope over the course of the project
 
 <h3>Benefits</h3>
-Document the tangible and intangible benefits of completing the project successfully.  
+Document the tangible and intangible benefits of completing the project successfully. 
 
 <h3>Project Quality</h3>
 Specify the quality standards and processes that will be used throughout the project lifecycle. 
