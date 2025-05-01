@@ -1,6 +1,7 @@
 ---
-title: 1.3 ML Milestone Planning
+title: '#2 ML Milestone Planning'
 ---
+
 If machine learning work extends over **multiple sprints**, your planning should break down the work into **epics, milestones, and granular issues**. Here’s how you can organize it in GitLab for clear sprint-based tracking:
 
 ---
