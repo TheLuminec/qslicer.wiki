@@ -6,6 +6,8 @@ For a practical demonstration of using GitLab's planning features, you might fin
  ([How to use Issues, Epics, Milestones, and Roadmaps in GitLab](https://www.youtube.com/watch?pp=ygUOI2dpdGxhYnBhcnRuZXI%3D&v=9W4oxjdAwUs&utm_source=chatgpt.com))
 
 
+<a href="https://www.youtube.com/watch?v=abcdef12345"><img src="https://img.youtube.com/vi/abcdef12345/0.jpg" alt="Video Thumbnail" /></a>
+
    
 ---
 
