@@ -2,7 +2,7 @@
 <p>[Product Designs](Product-Documentation/Product-Designs)</p>
 <p>[Requirements](Product-Documentation/Requirements)</p>
 
-<h2>[Project Documentation[(Project-Documentation)</h2>
+<h2>[Project Documentation](Project-Documentation)</h2>
 <p>[Charter](Project-Documentation/Charter)</p>
 <p>[Working Agreement](Project-Documentation/Working-Agreement)</p>
 <p>[Risk Management](Project-Documentation/Risk-Management)</p>
