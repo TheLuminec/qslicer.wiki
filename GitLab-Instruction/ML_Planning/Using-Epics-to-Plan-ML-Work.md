@@ -1,6 +1,7 @@
 ---
-title: '#3 Using Epics to Plan ML Work'
+title: Using Epics to Plan ML Work
 ---
+
 
 In GitLab (or any agile setup), when machine learning work exceeds the scope of a sprint, you should **break it down into smaller, independently actionable issues** that represent logical milestones or deliverables. Here's how you can structure that breakdown:
 
