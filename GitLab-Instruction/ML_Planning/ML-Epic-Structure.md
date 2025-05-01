@@ -1,6 +1,7 @@
 ---
-title: '#3 ML Epic Structure'
+title: ML Epic Structure
 ---
+
 Here's an example structure for breaking down an ML project into smaller, sprint-sized issues in GitLab, including how to set it up with an epic and relevant sub-issues.
 
 ### Example Epic: **Train Image Classifier for Defect Detection**
