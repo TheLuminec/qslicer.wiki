@@ -2,6 +2,7 @@ The processes and practices used during the execution of a project.  Ensure the 
 
 Include content and materials pertaining to the planning and management of the following:
 
+
 |Topic | Description |
 | --- | --- |
 | Scope | Collecting requirements, defining scope, planning milestones, controlling scope over the course of the project |
