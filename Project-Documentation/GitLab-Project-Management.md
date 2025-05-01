@@ -11,5 +11,5 @@ For a practical demonstration of using GitLab's planning features, you might fin
    
 ---
 
-By structuring your ML project using Epics, breaking down work into sprint-sized Issues, and utilizing Milestones, Iterations, and Issue Boards, you can effectively plan and manage your project across multiple sprints in GitLab.
+By structuring your ML project using Epics, breaking down work into sprint-sized Issues, and utilizing Milestones, Iterations, and Issue Boards, you can effectively plan and manage your project across multiple sprints.
 
