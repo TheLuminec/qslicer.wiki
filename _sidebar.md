@@ -11,7 +11,7 @@
 4. [Milestone Plan](Project-Documentation/Milestone-Plan) 
    - [Example Plan](Project-Documentation/Milestone-Plan/Example-Plan) 
    - [Example Chevron Diagram](Project-Documentation/Milestone-Plan/Example-Chevron-Diagram) 
-   - [Example GanttDiagram](Project-Documentation/Milestone-Plan/Example-Gantt-Diagram)
+   - [Example Gantt Diagram](Project-Documentation/Milestone-Plan/Example-Gantt-View)
 
 ## GitLab Instruction
 
