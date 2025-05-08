@@ -5,6 +5,12 @@
 
 Update this and subsequent pages for your purposes.  I have provided links and a directory structure for project and product documentation to help you get started.  
 <br />
+
+### References
+> Here are some links to content that may be useful in understanding how the project will run over the two semesters.
+- [Capstone Instructional Design](https://docs.google.com/spreadsheets/d/183YB8Pbc8Ul39Z4eJ9XBwlSvDCGjMY-R8jl1lXyw6ng/edit?usp=sharing) - this includes recommended work and deliverables during kickoff, early planning, recurring sprints, and project closing
+- [Agile Practices Lookup](https://docs.google.com/spreadsheets/d/1WGE3cQlobcOyZG_X56LXS5L02sQf7xnx7w75l54iq7A/edit?usp=sharing) - includes links for a vast variety of exercises, disciplines, deliverables, and designs you can use over the course of the project.  Each is related to the specific agile principles it pertains to.
+
 ### Building your wiki
 - [GitLab Markdown](https://docs.gitlab.com/ee/user/markdown.html)
 - There aren't as many options as some sites but use what's available to present information in an organized and easy to read format.
