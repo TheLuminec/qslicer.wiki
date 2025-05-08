@@ -8,6 +8,7 @@
 1. [Charter](Project-Documentation/Charter)
 2. [Working Agreement](Project-Documentation/Working-Agreement)
 3. [Risk Management](Project-Documentation/Risk-Management)
+4. [Milestone Plan](Project-Documentation/Milestone-Plan)
 
 ## GitLab Instruction
 
