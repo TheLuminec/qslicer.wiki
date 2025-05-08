@@ -5,7 +5,8 @@ title: ML Milestone Planning
 
 
 
-If machine learning work extends over **multiple sprints**, your planning should break down the work into **epics, milestones, and granular issues**. Here’s how you can organize it in GitLab for clear sprint-based tracking:
+
+If machine learning work extends over **multiple sprints**, your planning should break down the work into **epics and granular issues**. Here’s how you can organize it in GitLab for clear sprint-based tracking:
 
 ---
 
@@ -15,6 +16,7 @@ If machine learning work extends over **multiple sprints**, your planning should
    - **Example Epic**: `Epic: Develop ML Model for Student Dropout Prediction`
    - Use this to group all related issues across sprints.
    - Track long-term progress and discussions here.
+   - In GitLab, epics are created at the group level.
 
 #### 2. **Define Sprint Milestones**
    - In GitLab, create a **milestone for each sprint** (e.g., `Sprint 1`, `Sprint 2`, etc.).
