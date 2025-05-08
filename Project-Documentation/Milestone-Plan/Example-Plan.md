@@ -1,6 +1,6 @@
-Here's an example of a milestone plan for a software development project.
+> Here's an example of a milestone plan for a software development project.  Use a spreadsheet to develop the content and an online utility to convert it to markdown.
 
-# 📋 Software Development Milestone Plan
+### 📋 Software Development Milestone Plan
 
 | **Milestone**                     | **Description**                                                                 | **Target Date**     | **Responsible Party**         |
 |----------------------------------|---------------------------------------------------------------------------------|----------------------|-------------------------------|
