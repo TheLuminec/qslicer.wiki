@@ -6,9 +6,10 @@ A **milestone plan** is a high-level project management tool that outlines key e
 - **Dependencies**: Highlights which milestones depend on the completion of others.
 - **Responsibility**: Sometimes includes who is responsible for achieving each milestone.
 
-Purpose:
+**Purpose**:
 - To track progress at a strategic level.
 - To communicate important project goals to stakeholders.
 - To provide checkpoints for assessing whether the project is on schedule.
 
-
+Tools:
+Many diagraming and slideshow apps provide templates or SmartArt to prepare the Chevron and Gantt diagrams.
