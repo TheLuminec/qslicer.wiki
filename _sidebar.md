@@ -9,7 +9,7 @@
 2. [Working Agreement](Project-Documentation/Working-Agreement)
 3. [Risk Management](Project-Documentation/Risk-Management)
 4. [Milestone Plan](Project-Documentation/Milestone-Plan) 
-   - [Example Plan](Project-Documentation/Milestone-Plan/Example-Milestone-Plan) 
+   - [Example Plan](Project-Documentation/Milestone-Plan/Example-Plan) 
    - [Example Chevron Diagram](Project-Documentation/Milestone-Plan/Example-Chevron-Diagram) 
    - [Example GanttDiagram](Project-Documentation/Milestone-Plan/Example-Gantt-Diagram)
 
