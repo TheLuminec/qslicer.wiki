@@ -4,6 +4,7 @@ title: ML Milestone Planning
 
 
 
+
 If machine learning work extends over **multiple sprints**, your planning should break down the work into **epics, milestones, and granular issues**. Here’s how you can organize it in GitLab for clear sprint-based tracking:
 
 ---
@@ -61,6 +62,3 @@ Each issue should be achievable within a single sprint. **Here’s an example br
 - Better prioritization and sprint planning
 - Easy burndown charts using GitLab's milestone tracking
 
----
-
-Would you like a visual diagram or GitLab board example showing how this looks in practice?
