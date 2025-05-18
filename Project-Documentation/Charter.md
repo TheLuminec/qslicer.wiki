@@ -22,8 +22,9 @@
 
 add some text:
 
-\<ol\>
-
-\<li\>list item 1\</li\>
-
-\</ol\>
+1. one
+2. two
+3. three
+4.     three.1
+5.      three.2
+6. 
