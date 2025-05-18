@@ -53,7 +53,7 @@ Each issue should be achievable within a single sprint. **Here’s an example br
 
 ---
 
-### 5. Benefits
+#### 5. Benefits
 
 - Clear ownership of each piece per sprint
 - Visibility into long-term and short-term goals
