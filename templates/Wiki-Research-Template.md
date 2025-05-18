@@ -12,7 +12,7 @@ _provide a purpose statement for this page. No title required b/c this is often 
 
 ### Decision Criteria
 
-includes decision criteria and weights
+includes decision criteria and weights, tables are a great way to present the criteria, some detail and its weight 
 
 ### Detail
 
