@@ -1,7 +1,9 @@
-> Optional but recommended.  Remove all unnecessary or unused wiki pages.
 
+> [!note] Purpose:
+>
+> Optional but recommended. Remove all unnecessary or unused wiki pages.  Identify risk, assess them for probability and impact.  Any items of high impact and high probability should have a mitigation strategy in place.  
 
-<h1>Complete the steps for risk management:</h1>
+# Complete the steps for risk management:
 
 1. Risk Identification
 2. Risk Analysis
