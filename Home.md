@@ -28,10 +28,4 @@ Read about building [hierarchical links](https://docs.gitlab.com/ee/user/markdow
 
 To navigate your wiki, the \_sidebar page ([Customizing the Sidebar](https://docs.gitlab.com/ee/user/project/wiki/#customizing-sidebar)) has been implemented. There are two primary benefits to this approach. First, the standard wiki file structure on the right margin is a little awkward to navigate. Content is listed in an hierarchical structure sorted alphabetically. This order may be detrimental to understanding or navigating the content. In the \_sidebar markdown file, you can create the levels, layouts and available links in a specific manner. Second, you may want to include links to shared drives or other external resources. The default navigation only provides links to local wiki pages.
 
-Steps:
-
-1. From the wiki home, create a new page titled "\_sidebar".
-2. Edit the page using standard markdown syntax.
-3. Save changes.
-
-To access the menu, you most go to the specific URL. On the browser URL, edit the address to .../wikis/\_sidebar and the page will be available for edit or delete.
+To manage the \_sidebar, use the gear icon to access the page.
