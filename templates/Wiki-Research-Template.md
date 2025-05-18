@@ -8,6 +8,12 @@ _provide a purpose statement for this page. No title required b/c this is often 
 
 ### Decision Criteria
 
+includes decision criteria and weights
+
 ### Assessment
 
-![image.png](uploads/3b49a8dca8a885caaae31992728518d0/image.png){width=450 height=567}
+![image.png](uploads/3b49a8dca8a885caaae31992728518d0/image.png){width="450" height="567"}
+
+### Detail
+
+Provide detail for each product and the decision attribute evaluation and why something was scored a particular way
