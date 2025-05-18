@@ -17,6 +17,6 @@
 
 1. [Project Management Using GitLab](GitLab-Instruction/GitLab-Project-Management)
 2. [Planning a Machine Learning Project](GitLab-Instruction/ML_Planning)
-   - [Using Epics to Plan ML Work](GitLab-Instruction/ML_Planning/GitLab-Instruction/ML_Planning/Using-Epics-to-Plan-ML-Work)
+   - [Using Epics to Plan ML Work](GitLab-Instruction/ML_Planning/ML-Epic-Structure)
    - [ML Milestone Planning](GitLab-Instruction/ML_Planning/ML-Milestone-Planning)
    - [ML Epic Structure](GitLab-Instruction/ML_Planning/ML-Epic-Structure)
