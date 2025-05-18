@@ -1,3 +1,6 @@
+---
+title: Project Management Using GitLab
+---
 
 ## 📺 Visual Demonstration
 
