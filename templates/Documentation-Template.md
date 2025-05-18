@@ -10,7 +10,7 @@ you can insert images:
 
 ### Header
 
-you can insert diagrams:
+you can insert code block:
 
 ```
 for (int i = 0; i < 5; i++) 
@@ -18,3 +18,15 @@ for (int i = 0; i < 5; i++)
   Console.WriteLine(i);
 }
 ```
+
+you can insert diagrams:
+
+````mermaid
+```mermaid
+graph TD;
+    A-->B;
+    A-->C;
+    B-->D;
+    C-->D;
+```
+````
