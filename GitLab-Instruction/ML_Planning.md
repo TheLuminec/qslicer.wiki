@@ -9,7 +9,7 @@ title: ML Planning
 >
 > ![dev_methodology.drawio.svg](uploads/2fce285aff63137acfe9eca3473e4596/dev_methodology.drawio.svg)
 >
-> A machine learning project is more exploratory but it follows a pattern. It can vary by context but a widely adopted framework is the \*\*[**Cross-Industry Standard Process for Data Mining**](https://www.datascience-pm.com/crisp-dm-2/) \*\*(CRISP-DM), adapted for machine learning:
+> A machine learning project is more exploratory but it follows a pattern. It can vary by context but a widely adopted framework is the [**Cross-Industry Standard Process for Data Mining**](https://www.datascience-pm.com/crisp-dm-2/) (CRISP-DM), adapted for machine learning:
 
 ### Machine Learning Development Lifecycle (CRISP-DM Adapted)
 
