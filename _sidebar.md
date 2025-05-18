@@ -8,14 +8,14 @@
 1. [Charter](Project-Documentation/Charter)
 2. [Working Agreement](Project-Documentation/Working-Agreement)
 3. [Risk Management](Project-Documentation/Risk-Management)
-4. [Milestone Plan](Project-Documentation/Milestone-Plan) 
-   - [Example Plan](Project-Documentation/Milestone-Plan/Example-Plan) 
-   - [Example Chevron Diagram](Project-Documentation/Milestone-Plan/Example-Chevron-Diagram) 
+4. [Milestone Plan](Project-Documentation/Milestone-Plan)
+   - [Example Plan](Project-Documentation/Milestone-Plan/Example-Plan)
+   - [Example Chevron Diagram](Project-Documentation/Milestone-Plan/Example-Chevron-Diagram)
    - [Example Gantt Diagram](Project-Documentation/Milestone-Plan/Example-Gantt-View)
 
 ## GitLab Instruction
 
-1. [GL Project Management](GitLab-Instruction/GitLab-Project-Management)
+1. [Project Management Using GitLab](GitLab-Instruction/GitLab-Project-Management)
 2. [Machine Learning Planning](GitLab-Instruction/ML_Planning)
    - [Using Epics to Plan ML Work](GitLab-Instruction/ML_Planning/GitLab-Instruction/ML_Planning/Using-Epics-to-Plan-ML-Work)
    - [ML Milestone Planning](GitLab-Instruction/ML_Planning/ML-Milestone-Planning)
