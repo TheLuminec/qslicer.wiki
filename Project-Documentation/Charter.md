@@ -6,7 +6,7 @@
 
 ## VISION:
 
-> _High level aspirations for the project. You can also reflect on the problem domain and problem statement this project has been organized to address or solve. There is no reference to **how** you will solve the problem._
+> _High level aspirations for the project. You can also reflect on the problem domain and problem statement this project has been organized to address or solve. There is **no reference to how** you will solve the problem._
 
 ## MISSION:
 
