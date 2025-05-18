@@ -1,4 +1,4 @@
-> [!note]
+> [!note] Purpose:
 >
 > "It outlines a project’s scope, objectives, and deliverables, ensuring that everyone is working toward a common purpose." \[[link](https://www.smartsheet.com/content/agile-project-charter)\]
 >
