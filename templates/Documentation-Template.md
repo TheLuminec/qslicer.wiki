@@ -12,5 +12,9 @@ you can insert images:
 
 you can insert diagrams:
 
-```accesslog
+```
+for (int i = 0; i < 5; i++) 
+{
+  Console.WriteLine(i);
+}
 ```
