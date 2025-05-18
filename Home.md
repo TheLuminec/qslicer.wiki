@@ -12,7 +12,7 @@ Here are some links to content that may be useful in understanding how the proje
 ### Building your wiki
 
 - [**GitLab Markdown**](https://docs.gitlab.com/ee/user/markdown.html)
-- Two (2) wiki templates have been created for your use.  Feel free to create your own so there is a standard across your wiki and the various authors.
+- Two (2) **wiki templates** have been created for your use. Feel free to create your own so there is a standard across your wiki and the various authors.
 - There aren't as many options as some sites but use what's available to present information in an organized and easy to read format.
 - The right side navigation is created in the \_sidebar file stored off the wiki home. To access and edit this content, update the URL to end in .../wikis/\_sidebar and you can make edits.
 
