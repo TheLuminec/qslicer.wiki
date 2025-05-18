@@ -10,11 +10,11 @@
 
 ## MISSION:
 
-> _Describe, in brief, how this team will solve the problem or satisfy the vision. This is more tactical and specific to what this team will build._
+> _Describe, in brief, **how this team will solve the problem** or satisfy the vision. This is more tactical and specific to what this team will build._
 
 ## SUCCESS CRITERIA:
 
-> _Drill into the mission statement for more details. these are measurable. Try to be specific. It goes without saying that you will deliver a high quality product but what does 'high quality' mean for this product and project?_
+> _Drill into the mission statement for more details. These are measurable. Try to be specific. It goes without saying that you will deliver a high quality product but what does 'high quality' mean for this product and project?_
 
 ## CONSTRAINTS, RISKS, ISSUES:
 
