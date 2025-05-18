@@ -2,7 +2,7 @@
 >
 > "It outlines a project’s scope, objectives, and deliverables, ensuring that everyone is working toward a common purpose." \[[link](https://www.smartsheet.com/content/agile-project-charter)\]
 >
-> [What to Include.](https://www.smartsheet.com/content/agile-project-charter#:~:text=projects%20%E2%80%94%20win%2Dwin.%22-,What%20to%20Include%20in%20an%20Agile%20Project%20Charter,-An%20Agile%20project) - Please note, I prefer the Responsibilities and Stakeholders and stakeholder management (i.e. communication management) to be included in the Working Agreement.
+> [What to Include.](https://www.smartsheet.com/content/agile-project-charter#:~:text=projects%20%E2%80%94%20win%2Dwin.%22-,What%20to%20Include%20in%20an%20Agile%20Project%20Charter,-An%20Agile%20project) - Please note, the Responsibilities, Stakeholders and stakeholder management (i.e. communication management) content should to be included in the Working Agreement.
 
 ## VISION:
 
