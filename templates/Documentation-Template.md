@@ -4,6 +4,13 @@
 
 ### Header
 
+you can insert images:
+
 ![Charter-Charter.drawio.png](uploads/c880b47590053cdac0a6068cfe216977/Charter-Charter.drawio.png)
 
 ### Header
+
+you can insert diagrams:
+
+```accesslog
+```
