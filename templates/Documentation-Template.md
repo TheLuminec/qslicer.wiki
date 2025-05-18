@@ -21,12 +21,4 @@ for (int i = 0; i < 5; i++)
 
 you can insert diagrams:
 
-````mermaid
-```mermaid
-graph TD;
-    A-->B;
-    A-->C;
-    B-->D;
-    C-->D;
-```
-````
+\`\`\`mermaid graph TD; A--\>B; A--\>C; B--\>D; C--\>D; \`\`\`
