@@ -1,3 +1,9 @@
-<details>
-<summary>Purpose: give brief purpose for this page and the content</summary></details>
+> [!note] Purpose:
+>
+> brief purpose or content of the page, its relevance, or how/when the user might need this material
 
+### Header
+
+![Charter-Charter.drawio.png](uploads/c880b47590053cdac0a6068cfe216977/Charter-Charter.drawio.png)
+
+### Header
