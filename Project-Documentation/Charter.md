@@ -19,27 +19,3 @@
 ## CONSTRAINTS, RISKS, ISSUES:
 
 > This section is optional. Identify key constraints, risks or issues that will significantly influence the direction of the project or its scope, schedule, and budget. For example, you may be limited to a particular tech stack because the client requires it.
-
-1\.      Issues
-
-1.1.  One
-
-1.2.  Two
-
-1.3.  Three
-
-2\.      Risks
-
-2.1.  r-one
-
-2.2.  r-two
-
-2.3.  r-three
-
-3\.      constraints
-
-3.1.  c-one
-
-3.2.  c-two
-
-3.3.  c-three
