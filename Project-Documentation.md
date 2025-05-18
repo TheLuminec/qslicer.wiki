@@ -2,9 +2,7 @@
 >
 > This section of your wiki should capture the processes and practices used during the execution of a project. These agreements and artifacts ensure the project is managed efficiently, stays on schedule, within budget, and follows quality standards.
 
-The processes and practices used during the execution of a project. Ensure the project is managed efficiently, stays on schedule, within budget, and follows standards.
-
-Include content and materials pertaining to the planning and management of the following:
+Here is some typical content but you should add content that is relevant for the success completion of your project.
 
 | Topic | Description |
 |-------|-------------|
