@@ -11,21 +11,21 @@ Here are some links to content that may be useful in understanding how the proje
 
 ### Building your wiki
 
-- [GitLab Markdown](https://docs.gitlab.com/ee/user/markdown.html)
+- [**GitLab Markdown**](https://docs.gitlab.com/ee/user/markdown.html)
 - There aren't as many options as some sites but use what's available to present information in an organized and easy to read format.
-- The right side navigation is created in the \_sidebar file stored off the wiki home. To access and edit this content, update the URL to end in .../wikis/\_sidebar and you can make edits. 
+- The right side navigation is created in the \_sidebar file stored off the wiki home. To access and edit this content, update the URL to end in .../wikis/\_sidebar and you can make edits.
 
 ### Hierarchical links
 
 Read about building [hierarchical links](https://docs.gitlab.com/ee/user/markdown.html#wiki---hierarchical-link). This will help keep the wiki organized. For example:
 
-- [Project Documentation](/Project%20Documentation) - you might store material specific to the class here.
-- [Product Documentation](/Product%20Documentation) - you might store all documentation pertaining to the product development here.
-  - [Designs](./Product%20Documentation/Product%20Designs) - you might store and version control product designs here 
+- [**Project Documentation**](/Project%20Documentation) - you might store material specific to the class here.
+- [**Product Documentation**](/Product%20Documentation) - you might store all documentation pertaining to the product development here.
+  - [Designs](./Product%20Documentation/Product%20Designs) - you might store and version control product designs here
 
 ### Wiki Navigation
 
-To navigate your wiki, the \_sidebar page ([Customizing the Sidebar](https://docs.gitlab.com/ee/user/project/wiki/#customizing-sidebar)) has been implemented. There are two primary benefits to this approach. First, the standard wiki file structure on the right margin is a little awkward to navigate.  Content is listed in an hierarchical structure sorted alphabetically.  This order may be detrimental to understanding or navigating the content. In the \_sidebar markdown file, you can create the levels, layouts and available links in a specific manner. Second, you may want to include links to shared drives or other external resources. The default navigation only provides links to local wiki pages.
+To navigate your wiki, the \_sidebar page ([Customizing the Sidebar](https://docs.gitlab.com/ee/user/project/wiki/#customizing-sidebar)) has been implemented. There are two primary benefits to this approach. First, the standard wiki file structure on the right margin is a little awkward to navigate. Content is listed in an hierarchical structure sorted alphabetically. This order may be detrimental to understanding or navigating the content. In the \_sidebar markdown file, you can create the levels, layouts and available links in a specific manner. Second, you may want to include links to shared drives or other external resources. The default navigation only provides links to local wiki pages.
 
 Steps:
 
