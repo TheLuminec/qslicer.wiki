@@ -16,7 +16,7 @@
 ## GitLab Instruction
 
 1. [Project Management Using GitLab](GitLab-Instruction/GitLab-Project-Management)
-2. Example use of issues and branches
+2. [Example use of issues and branches](Project-Documentation/Planning/Sprint-Goal-Example)
 3. [Planning a Machine Learning Project](GitLab-Instruction/ML_Planning)
    - [Using Epics to Plan ML Work](GitLab-Instruction/ML_Planning/Using-Epics-to-Plan-ML-Work)
    - [ML Milestone Planning](GitLab-Instruction/ML_Planning/ML-Milestone-Planning)
