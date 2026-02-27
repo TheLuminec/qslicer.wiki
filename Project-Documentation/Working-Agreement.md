@@ -94,8 +94,8 @@
 ### R&D Dev - Caleb Turner / Dylan Kendall
 
 - Involves:
-  - Research
-  - Coding
+  - Researching coding standards.
+  - Responsible for core implementation.
 
 ---
 
@@ -106,6 +106,8 @@
 | Weekly Status Reports | A / R | I | I | I |
 | Standard Compliance (QA) | C | I | A / R | R |
 | Technical Deadlock Resolution | A / R | C | I | C |
+| Sprint Planning / Board Upkeep | I | A / R | I | R |
+| Feature / Model Delivery | A | I | C | A / R |
 
 ---
 
