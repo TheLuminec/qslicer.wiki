@@ -39,3 +39,19 @@ To provide a foundation for understanding relevance in deterministic systems, by
 * Conservative dependency approximations allowed.
 * Familiarization of quantum computing.
 * Varied coding language experience.
+
+## Technical Standards:
+
+To ensure professional rigor and structured delivery, the project will align with:
+
+[P29148/CD, Feb 2026 - ISO/IEC/IEEE International Draft--Systems and software engineering -- Life cycle processes -- Requirements engineering | IEEE Standard | IEEE Xplore](https://ieeexplore.ieee.org/document/11417483)
+
+* **IEEE 29148 – Requirements Engineering**
+  * Used to formalize slicing specification and success criteria.
+  * (Application Phase: Design & Development)
+
+https://ieeexplore.ieee.org/document/11134780 
+
+* **IEEE 1012 – Verification and Validation**
+  * Used to structure evaluation plans and define validation procedures. (Application Phase: Testing)
+  * These standards directly support the success criteria of correctness, reproducibility, and professional documentation
