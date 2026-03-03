@@ -6,16 +6,36 @@
 
 ## VISION:
 
-> _High level aspirations for the project. You can also reflect on the problem domain and problem statement this project has been organized to address or solve. There is **no reference to how** you will solve the problem._ all there stuff here
+A future where quantum software engineers can reason about relevance, causality, and debugging with the same clarity and rigor available in classical software engineering.
 
 ## MISSION:
 
-> _Describe, in brief, **how this team will solve the problem** or satisfy the vision. This is more tactical and specific to what this team will build._
+To provide a foundation for understanding relevance in deterministic systems, by defining quantum-specific dependency rules, implementing a graph-based dependency model, and building a slicing engine.
 
 ## SUCCESS CRITERIA:
 
-> _Drill into the mission statement for more details. These are measurable. Try to be specific. It goes without saying that you will deliver a high quality product but what does 'high quality' mean for this product and project?_
+#### Quantitative
+
+* A working slicer capable of processing at least 5 OpenQASM or Qiskit benchmark programs.
+* Successful extraction of QDG with typed dependency edges.
+* Demonstrated slice size reduction.
+
+#### Qualitative
+
+* Clear documentation of quantum dependency assumptions.
+* Visual explanation of dependency graph.
+* Demonstrated impact of entanglement on slice size.
+
+#### Sustainability
+
+* Full documentation in the GitLab wiki.
+* Architecture diagrams.
+* Dependency model specification.
 
 ## CONSTRAINTS, RISKS, ISSUES:
 
-> _This section is optional. Identify key constraints, risks or issues that will significantly influence the direction of the project or its scope, schedule, and budget. For example, you may be limited to a particular tech stack because the client requires it._
+* One semester timeline.
+* Static analysis only.
+* Conservative dependency approximations allowed.
+* Familiarization of quantum computing.
+* Varied coding language experience.
