@@ -6,6 +6,7 @@
 ## [Research](Research)
 
 1. [Quantum Syntax](Research/Quantum-Syntax)
+2. [Slicing](Research/Slicing)
 
 ## [Project Documentation](Project-Documentation)
 
