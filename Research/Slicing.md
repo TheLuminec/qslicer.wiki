@@ -1,9 +1,7 @@
----
-title: Research
----
 # Program Slicing in Classical and Quantum Computing
-sources: https://en.wikipedia.org/wiki/Program_slicing?
-https://www.citedrive.com/en/discovery/interprocedural-slicing-using-dependence-graphs/?
+
+sources: https://en.wikipedia.org/wiki/Program_slicing? https://www.citedrive.com/en/discovery/interprocedural-slicing-using-dependence-graphs/?
+
 ## Overview
 
 In classical computing, **program slicing** is a technique used to isolate the parts of a program that affect a particular value or behavior. It helps developers understand, debug, test, or optimize code.
@@ -15,10 +13,12 @@ A **slice** is the subset of program statements that influence a specific variab
 # Types of Program Slicing
 
 ## Backward Slicing
+
 - Looks **backward** from a variable or output
 - Finds all statements that influence it
 
 ## Forward Slicing
+
 - Starts from a statement
 - Finds everything that could be affected by it later
 
@@ -58,7 +58,7 @@ To do this, slicing tools build several program models.
 
 The **Control Flow Graph (CFG)** represents the order in which instructions execute.
 
-- Each node = a program statement  
+- Each node = a program statement
 - Edges = possible flow of execution
 
 ### Example Program
@@ -167,7 +167,7 @@ The **Program Dependence Graph (PDG)** combines:
 - Control dependencies
 - Data dependencies
 
-Nodes represent **program statements**.  
+Nodes represent **program statements**.\
 Edges represent **dependency relationships**.
 
 ### Example PDG
