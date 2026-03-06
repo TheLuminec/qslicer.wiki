@@ -1,5 +1,5 @@
 ---
-title: Research
+title: Slicing
 ---
 # Program Slicing in Classical and Quantum Computing
 
