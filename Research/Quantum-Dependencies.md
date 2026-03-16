@@ -14,7 +14,7 @@ In classical programs, two primary dependency types are sufficient:
 - **Control dependencies** — whether a statement executes depends on the outcome of a condition (e.g., an `if` statement).
 - **Data dependencies** — a statement reads a value that was written by a previous statement.
 
-Quantum programs introduce physical constraints that these two categories cannot capture. Phenomena like entanglement, the no-cloning theorem, qubit decoherence, and probabilistic measurement each create relationships between statements that have no classical equivalent. Ignoring these would make any analysis — such as slicing or debugging — semantically incorrect.
+Quantum programs introduce physical constraints that these two categories cannot capture. Phenomena like entanglement, qubit decoherence, and probabilistic measurement each create relationships between statements that have no classical equivalent. Ignoring these would make any analysis — such as slicing or debugging — semantically incorrect.
 
 ---
 
@@ -46,54 +46,7 @@ Any slicing or analysis tool must track entanglement across statements. If you r
 
 ---
 
-### 2. No-Cloning Dependence
-
-**What is the no-cloning theorem?**
-The no-cloning theorem is a fundamental result in quantum mechanics stating that it is *impossible* to create an exact, independent copy of an arbitrary unknown quantum state. This is in stark contrast to classical computing, where copying a bit's value is trivial. In quantum computing, any attempt to "copy" a qubit's state instead *entangles* the two qubits — it does not produce an independent duplicate.
-
-**What is no-cloning dependence?**
-No-cloning dependence arises when a quantum program attempts to reuse or share a qubit's state across multiple statements. This dependency type tracks such attempts to ensure the program doesn't inadvertently assume that true copying has occurred, which would violate quantum mechanics and lead to incorrect logic.
-
-**Example:**
-
-```python
-qc.x(0)       # Initialize state of qubit 0
-qc.cx(0, 1)   # Attempt to "copy" qubit 0's state into qubit 1
-qc.measure_all()
-```
-
-This looks like a copy operation to a classical programmer, but it actually creates an entanglement between qubit 0 and qubit 1. Qubit 1's state is now *conditional* on qubit 0 — not an independent copy of it. Any statement downstream that treats qubit 1 as a free, independent clone of qubit 0 is making a mistake.
-
-**Why it matters for analysis:**
-Slicing and analysis tools must recognise that shared qubit usage across statements doesn't mean the states are duplicated — it means they're correlated. Failing to model this correctly can produce slices that appear valid but are semantically broken.
-
----
-
-### 3. Temporal Dependence
-
-**What is qubit coherence?**
-Qubits are fragile. They can only maintain their quantum state (superposition, entanglement, etc.) for a limited amount of time before environmental interference causes **decoherence** — essentially, the quantum information is lost and the qubit behaves classically. This window of time is called the **coherence time**.
-
-**What is temporal dependence?**
-Temporal dependence captures the constraint that certain quantum operations must be executed in a specific order *and within a specific timeframe* to produce correct results. Unlike classical programs where reordering independent statements is often safe, in quantum programs, delays or reordering can cause qubits to decohere before they are used, corrupting the result.
-
-**Example:**
-
-```python
-qc.h(0)           # Put qubit 0 in superposition
-qc.delay(500, 0)  # Simulate a delay (qubit may decohere during this time)
-qc.x(0)           # Apply X gate — but has the qubit already decohered?
-qc.measure_all()
-```
-
-Whether the X gate has the intended effect depends entirely on whether the qubit survived the delay without decohering. Additionally, in a Bell state circuit, the gates `qc.h(0)` and `qc.cx(0,1)` *must* be applied before `qc.measure_all()` — measuring prematurely collapses the quantum state before entanglement is established, giving meaningless results.
-
-**Why it matters for analysis:**
-Temporal dependence ensures that operations are not reordered or omitted by an analysis tool in ways that violate coherence constraints. A slice that removes timing-critical operations, or reorders them, can produce a syntactically valid but physically incorrect program.
-
----
-
-### 4. Measurement Dependence
+### 2. Measurement Dependence
 
 **What is quantum measurement?**
 Measuring a qubit is not a passive read operation like in classical computing. It is a physical interaction that **collapses** the qubit from a superposition of states into a single definite classical value (0 or 1). This collapse is irreversible and probabilistic — the same qubit in the same state can yield different results on different runs.
@@ -119,11 +72,26 @@ Any analysis tool must propagate the effects of measurement results through the 
 
 ---
 
+### 3. Phase Dependence
+#TODO
+
+---
+
+### 4. Qubit Data Dependence
+#TODO
+
+---
+
+### 5. Classical Dependence (Data and control (should really be its own page))
+#TODO
+
+---
+
 ## Quantum Program Dependence Graph (QPDG)
 
 The **Quantum Program Dependence Graph (QPDG)** is a formal representation of all dependencies — both classical and quantum — within a quantum program. It is an **arc-classified directed graph** where:
 - **Nodes** represent individual program statements.
-- **Edges** represent dependencies between statements, labelled by dependency type (control, data, entanglement, no-cloning, temporal, or measurement).
+- **Edges** represent dependencies between statements, labelled by dependency type (control, data, entanglement, or measurement).
 
 The QPDG extends the classical Program Dependence Graph (PDG) by adding the four quantum-specific dependency types described above. This makes it possible to reason about quantum programs in a rigorous and complete way, capturing relationships that a classical PDG would miss entirely.
 
@@ -164,7 +132,59 @@ This makes slicing efficient and well-defined, because the QPDG explicitly encod
 
 A slice that only respects classical control and data dependencies might look correct but produce wrong results when run on a quantum computer. For example:
 - Removing a statement that created an entangled state (entanglement dependence) would change measurement outcomes in ways not captured by data flow alone.
-- Reordering statements without respecting coherence constraints (temporal dependence) could cause decoherence before a key operation runs.
 - Omitting a measurement (measurement dependence) could sever a conditional branch that downstream operations rely on.
 
 By building slices from the QPDG, we ensure that the resulting slice is not just *syntactically smaller*, but **semantically equivalent** to the original program with respect to the variables of interest.
+
+### Potential dependencies currently out of scope
+
+## 1. No-Cloning Dependence
+
+**What is the no-cloning theorem?**
+The no-cloning theorem is a fundamental result in quantum mechanics stating that it is *impossible* to create an exact, independent copy of an arbitrary unknown quantum state. This is in stark contrast to classical computing, where copying a bit's value is trivial. In quantum computing, any attempt to "copy" a qubit's state instead *entangles* the two qubits — it does not produce an independent duplicate.
+
+**What is no-cloning dependence?**
+No-cloning dependence arises when a quantum program attempts to reuse or share a qubit's state across multiple statements. This dependency type tracks such attempts to ensure the program doesn't inadvertently assume that true copying has occurred, which would violate quantum mechanics and lead to incorrect logic.
+
+**Example:**
+
+```python
+qc.x(0)       # Initialize state of qubit 0
+qc.cx(0, 1)   # Attempt to "copy" qubit 0's state into qubit 1
+qc.measure_all()
+```
+
+This looks like a copy operation to a classical programmer, but it actually creates an entanglement between qubit 0 and qubit 1. Qubit 1's state is now *conditional* on qubit 0 — not an independent copy of it. Any statement downstream that treats qubit 1 as a free, independent clone of qubit 0 is making a mistake.
+
+**Why it matters for analysis:**
+Slicing and analysis tools must recognise that shared qubit usage across statements doesn't mean the states are duplicated — it means they're correlated. Failing to model this correctly can produce slices that appear valid but are semantically broken.
+
+**Why it falls outside our scope:**
+Functionally, no-cloning dependence doesn't need to be destinct from entanglement dependence. No-cloning is simply a rule of quantum systems, not something unique that must be represented for slicing purposes.
+
+---
+
+## 2. Temporal Dependence
+
+**What is qubit coherence?**
+Qubits are fragile. They can only maintain their quantum state (superposition, entanglement, etc.) for a limited amount of time before environmental interference causes **decoherence** — essentially, the quantum information is lost and the qubit behaves classically. This window of time is called the **coherence time**.
+
+**What is temporal dependence?**
+Temporal dependence captures the constraint that certain quantum operations must be executed in a specific order *and within a specific timeframe* to produce correct results. Unlike classical programs where reordering independent statements is often safe, in quantum programs, delays or reordering can cause qubits to decohere before they are used, corrupting the result.
+
+**Example:**
+
+```python
+qc.h(0)           # Put qubit 0 in superposition
+qc.delay(500, 0)  # Simulate a delay (qubit may decohere during this time)
+qc.x(0)           # Apply X gate — but has the qubit already decohered?
+qc.measure_all()
+```
+
+Whether the X gate has the intended effect depends entirely on whether the qubit survived the delay without decohering. Additionally, in a Bell state circuit, the gates `qc.h(0)` and `qc.cx(0,1)` *must* be applied before `qc.measure_all()` — measuring prematurely collapses the quantum state before entanglement is established, giving meaningless results.
+
+**Why it matters for analysis:**
+Temporal dependence ensures that operations are not reordered or omitted by an analysis tool in ways that violate coherence constraints. A slice that removes timing-critical operations, or reorders them, can produce a syntactically valid but physically incorrect program.
+
+**Why it falls outside our scope:**
+Decoherence time is inconsistent across quantum systems. As a result, there is no definitive way to determine whether or not a qubit will decohere at a certain point for any system.
