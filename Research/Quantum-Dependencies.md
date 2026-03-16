@@ -136,9 +136,9 @@ A slice that only respects classical control and data dependencies might look co
 
 By building slices from the QPDG, we ensure that the resulting slice is not just *syntactically smaller*, but **semantically equivalent** to the original program with respect to the variables of interest.
 
-### Potential dependencies currently out of scope
+## Potential dependencies currently out of scope
 
-## 1. No-Cloning Dependence
+### 1. No-Cloning Dependence
 
 **What is the no-cloning theorem?**
 The no-cloning theorem is a fundamental result in quantum mechanics stating that it is *impossible* to create an exact, independent copy of an arbitrary unknown quantum state. This is in stark contrast to classical computing, where copying a bit's value is trivial. In quantum computing, any attempt to "copy" a qubit's state instead *entangles* the two qubits — it does not produce an independent duplicate.
@@ -164,7 +164,7 @@ Functionally, no-cloning dependence doesn't need to be destinct from entanglemen
 
 ---
 
-## 2. Temporal Dependence
+### 2. Temporal Dependence
 
 **What is qubit coherence?**
 Qubits are fragile. They can only maintain their quantum state (superposition, entanglement, etc.) for a limited amount of time before environmental interference causes **decoherence** — essentially, the quantum information is lost and the qubit behaves classically. This window of time is called the **coherence time**.
