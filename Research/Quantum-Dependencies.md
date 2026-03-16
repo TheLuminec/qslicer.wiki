@@ -133,7 +133,7 @@ The QPDG is foundational to several software engineering tasks for quantum progr
 - **Testing** — verifying that operations produce intended quantum states.
 - **Optimization** — identifying operations that can be safely reordered or removed.
 
-<img src="Images/quantum-dependence-graph.png" width="50%" alt="My image title"/>
+<img src="Attachments/Images/quantum-dependence-graph.png" width="50%" alt="My image title"/>
 
 ---
 
