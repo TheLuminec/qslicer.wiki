@@ -134,6 +134,7 @@ The QPDG is foundational to several software engineering tasks for quantum progr
 - **Optimization** — identifying operations that can be safely reordered or removed.
 
 <img src="Attachments/Images/quantum-dependence-graph.png" width="50%" alt="My image title"/>
+![quantum-dependence-graph](uploads/ddc3ea7f63d80afa7a7ea1f331b9f959/quantum-dependence-graph.png){width="50%"}
 
 ---
 
