@@ -1,5 +1,3 @@
-### Entanglement Dependence
-
 Entanglement is a quantum mechanical phenomenon where two or more qubits become linked such that the state of one cannot be described independently of the other(s). Measuring one qubit instantly determines what measuring the other will yield, even across physical separation.
 
 **Entanglement dependence** captures the relationship between statements that operate on entangled qubits. If statement `u` entangles two qubits, then statement `v` that later operates on either qubit is entanglement-dependent on `u`.
