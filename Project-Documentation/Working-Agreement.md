@@ -91,7 +91,7 @@
   - Vetoing any deliverable that fails the definition of done
   - Enforcing expected response times and triggering the Escalation workflow if needed
 
-### R&D Dev - Caleb Turner / Dylan Kendall
+### R&D Dev - Caleb Turner / Dylan Kendall / Ethan Tackett / Max Lovell
 
 - Involves:
   - Researching coding standards.
