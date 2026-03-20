@@ -1,8 +1,7 @@
 ## Overview
 
-When writing and analyzing quantum programs, we need to understand how different parts of the program affect each other — these relationships are called **dependencies**. In classical programming, you're probably already familiar with the idea that one line of code can affect another (e.g., you have to set a variable before you use it). Quantum programs have all of those same dependencies, *plus* several new ones that arise from the unique rules of quantum mechanics.
-
-This page defines the four quantum-specific dependency types that are captured in our **Quantum Program Dependence Graph (QPDG)**, and explains how the QPDG is used to enable **quantum program slicing** — a technique for isolating only the parts of a program relevant to a particular computation.
+When analyzing quantum programs, we need to understand how different parts affect each other. These relationships are called dependencies. Quantum programs have the same dependencies as classical programs, plus several new ones arising from the unique rules of quantum mechanics.
+This page defines the quantum-specific dependency types captured in our Quantum Program Dependence Graph (QPDG), and explains how the QPDG enables quantum program slicing — a technique for isolating only the parts of a program relevant to a particular computation.
 
 > **Source:** https://ieeexplore.ieee.org/document/11029533
 
@@ -18,7 +17,7 @@ Quantum programs introduce physical constraints that these two categories cannot
 
 ---
 
-## The Four Quantum Dependency Types
+## The Three Types of Quantum Dependency
 
 ### 1. Entanglement Dependence
 
@@ -57,12 +56,13 @@ Measurement dependence captures the relationship between a measurement statement
 **Example:**
 
 ```python
-# qreg represents the quantum register
-# creg represents the classical register
+qc.h(0)                                # Put qubit 0 into superposition
+qc.cx(0, 1)                          # Entangle qubit 0 and qubit 1
 
-qc.h(qreg[0])                        # Put qubit into superposition
-qc.measure(qreg[0], creg[0])         # Measure it; result stored in classical register
-qc.x(qreg[0]).c_if(creg, 1)         # Apply X gate only if measurement result was 1
+# creg represents an array of classical bits
+qc.measure(0, creg[0])       # Measure qubit 0 and store result in the classical register
+if (creg[0] is 1):                    # Apply X gate to qubit 1 only if qubit 0 measured as 1
+    qc.x(1)
 ```
 
 Here, whether the X gate executes at all depends on the outcome of the measurement. The X gate statement is measurement-dependent on the `measure` statement. If you sliced out the measurement, the conditional operation would have nothing to branch on.
@@ -72,13 +72,27 @@ Any analysis tool must propagate the effects of measurement results through the 
 
 ---
 
-### 3. Phase Dependence
-#TODO
+### 3. Qubit Data Dependence
 
----
+**What is quantum data?**
+The data of a qubit is its full quantum state — a complex probability amplitude encoding both the likelihood of measuring each outcome and the relative phase between those outcomes. Unlike a classical bit, which holds a single definite value (0 or 1), a qubit's state captures a richer description of all possible outcomes simultaneously. Every gate applied to a qubit transforms this state, meaning the qubit's data after a gate is always a function of its data before it.
 
-### 4. Qubit Data Dependence
-#TODO
+**What is quantum data dependence?**
+Qubit data dependence captures the relationship between sequential operations on the same quantum system. A gate is qubit-data-dependent on all previously applied gates on its target qubits, because it consumes — and transforms — the full quantum state those prior gates produced. Entanglement extends this notion: once two qubits are entangled, they form a single joint quantum system, so a gate on either qubit is data-dependent on the full history of both.
+
+**Example:**
+
+```python
+qc.h(0)       # Puts qubit 0 in superposition
+qc.z(0)       # Applies a z rotation which flips phase. This is dependent on the state H produced
+qc.h(0)       # Interferes the state dependent on the phase Z introduced
+qc.measure_all()
+```
+
+Here, each gate depends on the one before it. The second H gate in particular will produce a different outcome depending on whether the Z gate was applied — removing the Z gate changes the final measurement probabilities entirely, even though Z causes no visible change in the computational basis on its own. This is a direct consequence of phase being part of the qubit's data.
+
+**Why it matters for analysis:**
+Any slicing or analysis tool must trace qubit data dependence to ensure that no gate is incorrectly removed from a slice. Because the full quantum state — including phase — flows from each gate to the next, a gate that appears irrelevant when only looking at measurement probabilities in isolation may still be essential to the correctness of the final result.
 
 ---
 
