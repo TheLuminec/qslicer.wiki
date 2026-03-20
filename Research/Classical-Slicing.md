@@ -1,3 +1,6 @@
+---
+title: Classical Slicing
+---
 # Program Slicing in Classical and Quantum Computing
 
 sources: https://en.wikipedia.org/wiki/Program_slicing? https://www.citedrive.com/en/discovery/interprocedural-slicing-using-dependence-graphs/?
