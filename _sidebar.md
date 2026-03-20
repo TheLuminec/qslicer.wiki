@@ -6,7 +6,8 @@
 ## [Research](Research)
 
 1. [Quantum Syntax](Research/Quantum-Syntax)
-2. [Slicing](Research/Slicing)
+2. [Quantum Dependency](https://gitlab.csi.miamioh.edu/2026-spring-to-fall-capstone-projects/slicing-for-quantum-programs/slicing-for-quantum-programs/-/blob/sprint-3/Attachments/Sample%20Code/abc.py)
+3. [Slicing](Research/Slicing)
 
 ## [Project Documentation](Project-Documentation)
 
