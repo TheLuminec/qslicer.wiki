@@ -1,0 +1,1 @@
+Classical dependencies include **data** and **control** dependencies from classical program analysis. A statement may depend on a previous value assignment, or it may execute only because of an earlier branch condition. These dependencies still matter in quantum programs, especially when classical bits store measurement outcomes and control later operations.
