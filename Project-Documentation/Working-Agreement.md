@@ -6,22 +6,16 @@
 
 ## 1. Communication & Information Distribution (PMI Communication Plan)
 
-### General Communication
-
-- Most immediate written communication will be done through the group Webex channel.
-- Team members will participate in weekly meetings every Monday at 6:15 PM.
-
-### File Sharing
-
-- All members will work within their own branches within GitLab.
-- Webex will be the main platform to share files that are not part of the project between team members.
-- If simultaneous work between members is needed, team members will create shared files on Google Drive.
-
-### Stakeholder Distribution
-
-- Biweekly meetings with the instructor to gauge progress and goals will happen every other Friday at 3 PM.
-- Biweekly meetings with the client to inform them of the current state of the project will happen every other Friday at 4 PM.
-- Reports will be published in PDF format every other week via Canvas and email.
+| **Type** | **Details** |
+|----------|-------------|
+| General Communication | Most immediate written communication will be done through the group Webex channel. |
+| Team Meetings | Team members will participate in weekly meetings every Monday at 6:15 PM. |
+| File Sharing (GitLab) | All members will work within their own branches within GitLab. |
+| File Sharing (Webex) | Webex will be the main platform to share files that are not part of the project between team members. |
+| File Sharing (Google Drive) | If simultaneous work between members is needed, team members will create shared files on Google Drive. |
+| Instructor Meetings | Biweekly meetings with the instructor to gauge progress and goals will happen every other Friday at 3 PM. |
+| Client Meetings | Biweekly meetings with the client to inform them of the current state of the project will happen every other Friday at 4 PM. |
+| Reports | Reports will be published in PDF format every other week via Canvas and email. |
 
 ---
 
