@@ -17,6 +17,8 @@ Measurements will always yield `00` or `11`, never `01` or `10`. `measure_all()`
 ## Why it matters
 Removing a statement that created an entangled state changes downstream measurement behavior entirely - even with no classical data flow connecting them.
 
+---
+
 ## Implementation for Quantum Slicing
 ### Entanglement operations
 All gates that include > 1 qubit will entangle the qubits operated on for the purpose of our slicer. This will create an over-approximation that can be addressed later in development.
