@@ -9,12 +9,12 @@
 | **Type** | **Details** |
 |----------|-------------|
 | General Communication | Most immediate written communication will be done through the group Webex channel. |
-| Team Meetings | Team members will participate in weekly meetings every Monday at 6:15 PM. |
+| Team Meetings | Team members will participate in weekly meetings every Thursday at 4:30 PM. |
 | File Sharing (GitLab) | All members will work within their own branches within GitLab. |
 | File Sharing (Webex) | Webex will be the main platform to share files that are not part of the project between team members. |
 | File Sharing (Google Drive) | If simultaneous work between members is needed, team members will create shared files on Google Drive. |
-| Instructor Meetings | Biweekly meetings with the instructor to gauge progress and goals will happen every other Friday at 3 PM. |
-| Client Meetings | Biweekly meetings with the client to inform them of the current state of the project will happen every other Friday at 4 PM. |
+| Instructor Meetings | Biweekly meetings with the instructor to gauge progress and goals will happen every other Monday at 2 PM. |
+| Client Meetings | Biweekly meetings with the client to inform them of the current state of the project will happen every other Friday at 3:30 PM. |
 | Reports | Reports will be published in PDF format every other week via Canvas and email. |
 
 ---
