@@ -31,6 +31,7 @@ To provide a foundation for understanding relevance in deterministic systems, by
 * Full documentation in the GitLab wiki.
 * Architecture diagrams.
 * Dependency model specification.
+* Quantum slicer available for use as a web app
 
 ## CONSTRAINTS, RISKS, ISSUES:
 
