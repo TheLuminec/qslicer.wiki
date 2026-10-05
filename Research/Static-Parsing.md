@@ -1,0 +1,329 @@
+This page records how the slicer reads Qiskit and OpenQASM programs **without executing them**, how every instruction in the IR is linked back to the source that produced it (FR-07), and proposes a way to **chunk** large programs using those links so they stay analysable as they grow.
+
+> [!note] Summary:
+>
+> - **Qiskit (Python)** is parsed with Python's `ast` module and walked by a small interpreter of our own (`scripts/Parsers/staticqiskitparser.py`). It understands enough Python and enough of the Qiskit circuit API to rebuild the circuit. Nothing is imported or run, and anything only a real run could decide becomes an *unknown* value. Unknowns are harmless until a circuit depends on one; then the parse stops with the line number.
+> - **OpenQASM 2/3** is parsed by the OpenQASM reference parser (`openqasm3`), whose syntax tree carries line/column spans. Our own interpreter (`scripts/Parsers/staticopenqasmparser.py`) then builds the same circuit model as the Qiskit side.
+> - Both produce a `SourceLocation` (start/end line and column plus a `via` call path) on every `QuantumInstruction`. The web app uses it to link graph nodes, slices and the instruction table to the editor in both directions.
+> - Against the executing parser, the static Qiskit parser gives identical IR for 32 of 35 example programs. The other three are explained differences, not bugs. The static OpenQASM parser matches the `qiskit.qasm3` route on every `.qasm` example.
+> - **Recommendation for scale:** chunk programs along the source structure that the locations already expose (helper calls, loop bodies, `if` blocks). Summarise each chunk at its qubit/clbit boundary, and slice over a graph of summaries, expanding only the chunks a slice actually enters. Because every current dependency rule is a single pass keeping a "last writer per wire" map, this chunking is **exact**, not an approximation.
+
+---
+
+### Contents
+
+1. [Why parse statically](#why-parse-statically)
+2. [Architecture](#architecture)
+3. [Static parsing of Qiskit](#static-parsing-of-qiskit)
+4. [Static parsing of OpenQASM](#static-parsing-of-openqasm)
+5. [Source locations: parse, store, use](#source-locations-parse-store-use)
+6. [Validation](#validation)
+7. [Proposal: chunking large programs](#proposal-chunking-large-programs)
+8. [References](#references)
+
+---
+
+## Why parse statically
+
+The original front ends both lose information or carry risk:
+
+| Front end | How it gets the circuit | Problem |
+|---|---|---|
+| `QiskitParser` | Runs the file with `runpy` and keeps the largest `QuantumCircuit` left in the namespace. | The submitted file executes with the server's privileges. The web app has to isolate it in a time-limited worker process (NFR-05, NFR-06), and that bounds accidents, not attacks. The circuit object carries no record of which line built each gate. |
+| `OpenQASMParser` | `qiskit.qasm3.load` builds a `QuantumCircuit`, which then goes through `QiskitParser`. | Nothing executes, but source positions are dropped during conversion. The converter also rejects valid programs it cannot build: OpenQASM 2, and a register indexed by a loop variable (`for int i in [0:2] { h q[i]; }`). |
+
+FR-07 requires the IR to record each instruction's *source location*, which neither route can provide. A static reader can do both jobs, safety and locations, at once. Both static front ends run **alongside** the originals in the web app (Interpreter options "Qiskit (Python, static)" and "OpenQASM 2/3 (static)"), so the two can be compared on the same input.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    PY[".py source"] -->|ast.parse| PI["Python interpreter<br/>(_Interpreter)"]
+    QS[".qasm source"] -->|openqasm3.parse| QI["OpenQASM interpreter<br/>(_QasmInterpreter)"]
+    PI --> M["Circuit model<br/>StaticCircuit / StaticGate /<br/>StaticInstruction (+ location)"]
+    QI --> M
+    M -->|circuit_to_program| IR["QuantumProgram IR<br/>QuantumInstruction.location"]
+    IR --> G["QPDG + slicer<br/>(unchanged)"]
+    IR --> W["Web payload<br/>node.line / node.source"]
+```
+
+The circuit model is shared: both interpreters place `StaticInstruction`s onto a `StaticCircuit` through the same broadcasting helper. One function, `circuit_to_program`, turns the model into the IR. Nothing downstream of the IR changed: the QPDG, the dependency rules and the slicer see the same `QuantumProgram` they always did, now with a `location` on each instruction.
+
+## Static parsing of Qiskit
+
+### The idea: interpret a safe subset, model the rest
+
+The parser does not pattern-match "`qc.h(0)`-shaped lines". That would break on the first loop or helper function. Instead it **interprets** the module's syntax tree, much as CPython would, but over a value domain it controls completely:
+
+| Value | What it stands for | Example |
+|---|---|---|
+| Plain Python data | ints, floats, strings, lists, dicts, ranges, numpy arrays | `n = 3`, `EDGES = [(0, 1), ...]` |
+| `StaticCircuit`, `StaticRegister`, `StaticBit`, `StaticGate` | The parser's own model of Qiskit objects | `QuantumCircuit(n, n)`, `QuantumRegister(2)` |
+| `Symbol` | A `Parameter`, or arithmetic over parameters | `2*theta`, `gamma[0]` |
+| `_UserFunction` | A function or lambda defined in the file, run by the interpreter | `def oracle(): ...` |
+| `_Native` | A function the parser implements itself | `range`, `len`, `np.sqrt`, `QuantumCircuit` |
+| `_ModuleRef` | An imported module that is **never imported** | `import numpy as np` |
+| `Unknown` | Anything only a real run could produce | `AerSimulator().run(qc)`, `open(...)`, an unseeded `random()` |
+
+**Python coverage.** Arithmetic, comparisons, containers, comprehensions, `for`/`while`/`if`, functions (closures, defaults, `*args`/`**kwargs`), lambdas, `try`/`except`/`finally`, and a whitelist of pure built-ins (`range`, `len`, `enumerate`, `zip`, `sorted`, `min`/`max`, `getattr` on modelled objects, ...). Also `math`, `itertools`, the scalar/array basics of `numpy`, and **seeded** randomness: `np.random.default_rng(7)`, `np.random.seed(1)` and `random.seed(1)` call the real generators with the same seed, so a static parse yields exactly the angles a real run would.
+
+**Qiskit coverage.** `QuantumCircuit` and registers, every standard gate method with Qiskit's argument broadcasting (`qc.h(range(n))`, `qc.cx(0, [1, 2])`), `measure`/`measure_all`, `barrier`, `reset`, `delay`, `mcx`/`mcp`, `append`, `compose` (inline, wrapped, `front=`), `to_gate`/`to_instruction`, `inverse`, `decompose`, `if_test` (including `else`), `Parameter`/`ParameterVector`/`assign_parameters`, the standard gate classes of `qiskit.circuit.library`, and `QFT`/`QFTGate`. Instruction names match what Qiskit itself produces (`mcx` with two controls becomes `ccx`, a custom gate's inverse is `name_dg`, an `if_test` becomes one `if_else` whose qubits are listed in first-use order). That keeps the IR comparable with the executing route.
+
+### Unknown values, and when they matter
+
+`Unknown` propagates: arithmetic on it, attribute access, and calls into unmodelled code all yield another `Unknown`. A program that builds its circuit and then simulates, transpiles and plots it parses fine, because the simulation half just turns into unknowns. An unknown only becomes a problem where the **circuit** needs a concrete value:
+
+| Where an unknown lands | Outcome |
+|---|---|
+| A gate parameter (`qc.rx(rng.uniform(), 0)` with an unseeded generator) | Kept as a `Symbol` named after the expression, plus a warning. Parameters do not affect dependencies. |
+| A qubit/clbit index, register size or circuit size | `StaticParseError` naming the line. |
+| A loop or `if` whose body **does not** touch a circuit | Skipped. Names it would have assigned become unknown, and a `QS200` warning is shown. |
+| A loop or `if` whose body **does** touch a circuit | `StaticParseError` naming the line. |
+
+"Touches a circuit" is decided statically by walking the skipped block. It looks for names bound to circuit objects, Qiskit constructors, or functions defined in the file that (recursively) do the same. Some uses are recognised as harmless, so ordinary post-processing is not refused:
+- read-only attributes (`qc.draw()`, `qc.num_qubits`, `qc.depth()`);
+- passing a circuit to unmodelled code (`sim.run(qc)`).
+
+This is what lets a sample script with a results loop over `counts` from a simulator still parse.
+
+### Safety
+
+The interpreter never calls `import`, `getattr` with a user-supplied name, `eval` or `exec`:
+- **Imports** only record a `_ModuleRef`.
+- **Attribute access** is dispatched through explicit tables per value type, and any name starting with `_` is refused.
+- **`eval`, `exec` and `compile`** are refused outright, because they could add gates the parser cannot see.
+
+Resource use is bounded so a hostile file cannot hang or exhaust the server:
+
+| Limit | Value |
+|---|---|
+| Statements executed + loop iterations | 2,000,000 |
+| Instructions placed | 200,000 |
+| Nested calls of file-defined functions | 40 |
+| Elements in any list/string/array built (checked *before* `"x" * 10**9` or `9 ** 9 ** 9` is evaluated) | 1,000,000 |
+| Bits in one register | 100,000 |
+| Format specs with huge widths (`f"{x:>99999999}"`) | refused |
+
+### Choosing the circuit
+
+Same rule as `QiskitParser`: the module-level `QuantumCircuit` with the most instructions. `if __name__ == "__main__":` blocks are skipped by default, as under `runpy.run_path`; `run_name="__main__"` turns them on. The "no circuit" error keeps `QiskitParser`'s exact wording, which the web app matches on.
+
+### Known differences from executing
+
+- Calls into unmodelled code (`transpile`, pass managers, classes the file defines) are not followed. When a script keeps a transpiled copy at module level, the executing parser picks *that* (it is usually largest); the static parser keeps the circuit as written.
+- `decompose()` expands composite gates (`to_gate` blocks, QFT) but leaves standard gates as they are. Commuting gates in an expanded QFT can come out in a different, equally valid order (`library_qft.py`).
+- `mcrx`/`mcry`/`mcrz` are recorded as one instruction each, not Qiskit's synthesized sequence.
+
+## Static parsing of OpenQASM
+
+### Syntax: the reference parser
+
+The `openqasm3` package (installed with `qiskit-qasm3-import`) contains the OpenQASM project's ANTLR-based reference parser. Its syntax tree records a `Span(start_line, start_column, end_line, end_column)` on every statement. Spans on nested identifiers are unreliable, so the parser always locates by **statement**. Using the reference grammar means we write no tokenizer or grammar of our own, and syntax coverage tracks the language specification.
+
+One gap: with its bail-out error strategy the reference parser raises an empty `QASM3ParsingError`. The real position sits on the chained ANTLR exception's `offendingToken`, so `_parse_syntax` walks the exception chain to report `line 4: OpenQASM syntax error: unexpected 'baz' at column 9`.
+
+### Semantics: our own interpreter
+
+`_QasmInterpreter` walks the tree with nested scopes (`_Env`):
+- **Declarations:** `qubit`/`bit` and OpenQASM 2's `qreg`/`creg` add registers in declaration order (the same bit order `qiskit.qasm3` uses). `const`, classical variables and `input` parameters (kept symbolic) hold compile-time values.
+- **Gates:** `U`/`CX` plus the union of `stdgates.inc` and `qelib1.inc`, named as Qiskit's importer names them (`phase` becomes `p`, `c3x` becomes `mcx`). Gates need the standard include, as the language requires. A user `gate` definition is one instruction per call, as in Qiskit.
+- **Modifiers** apply innermost first: `inv @` inverts, `ctrl(n) @` / `negctrl @` add controls (`negctrl @ x` becomes `cx_o0`, Qiskit's naming), and `pow(k) @` is kept as one instruction with a warning.
+- **Measurement** in both syntaxes (`c = measure q;` and `measure q -> c;`), plus `reset`, `barrier` (empty means all qubits), and `delay`.
+- **`if`/`else`:** if the condition is computable at compile time (`if (n > 1)` with `const int n`), the branch is simply taken. If it compares a bit or a bit register with a constant (`c[0]`, `!c[0]`, `c == 5`), the parser builds one `if_else` instruction with the same qubit/clbit ordering and condition as Qiskit. Anything else is refused with its line.
+- **Loops are unrolled.** `for` over ranges (inclusive, per the spec) and sets, and `while` loops whose condition is known at compile time. Each iteration's gates are separate IR nodes, which is better for slicing than an opaque `for_loop` instruction.
+- **Subroutines** (`def`) are inlined. Qubit arguments become aliases, and the call line is pushed onto the `via` path.
+
+Refused with a line number: `while` loops on measured values, `box`, physical qubits (`$0`), includes other than the two standard ones, and conditions in shapes Qiskit's `if_else` cannot express. Calibration blocks are ignored with a warning, and `gphase` is ignored, matching Qiskit, since a global phase changes no dependency.
+
+## Source locations: parse, store, use
+
+### Parse: where a location comes from
+
+| Situation | Location recorded | `via` |
+|---|---|---|
+| `qc.h(0)` at module level | The span of the **call expression**, not the whole statement | `()` |
+| `qc.h(range(3))` | One location, shared by the three broadcast instructions | `()` |
+| A gate placed inside a helper `entangle(qc, 0, 1)` | The span inside the helper | `(line of the entangle(...) call,)`, outermost first, one entry per nested call |
+| `with qc.if_test(...): ...` | The whole `with` block (so the body's lines belong to the `if_else` node). Body instructions keep their own lines | `()` |
+| `qc.compose(sub)` (inlined) | Where each gate was originally written in `sub` | as recorded then |
+| Library gates (`QFT(3).decompose()`) | No line of their own; they inherit the `compose`/`decompose` call site | |
+| OpenQASM statement | The statement's span (end column converted from inclusive to exclusive) | Lines of the subroutine calls |
+| OpenQASM loop body | The body statement; every iteration shares it | |
+
+On the Python side the interpreter tracks the statement being run and the call being made (`_call_node`). It also keeps a `_via` stack, pushed and popped around every call into a function defined in the file. `here()` turns those into a `SourceLocation` at the moment an instruction is placed.
+
+### Store: the IR
+
+```python
+class SourceLocation:                       # scripts/qinstruction.py
+    line: int          # 1-based, like ast and the OpenQASM reference parser
+    column: int        # 0-based
+    end_line: int
+    end_column: int    # exclusive
+    via: tuple[int, ...]   # lines of the calls that led here, outermost first
+
+QuantumInstruction(..., location: Optional[SourceLocation] = None)
+```
+
+- `location` is a first-class field, not metadata, because FR-07 puts it in the IR's contract. It is **excluded from instruction equality**, so comparisons between front ends still compare what an instruction *does*.
+- Front ends that cannot know a location (the executing Qiskit route, the `qiskit.qasm3` route) leave it `None`, and everything downstream treats `None` as "no link".
+- Inside the parsers, `StaticInstruction.location` is carried through `compose`, `decompose`, `inverse` and `copy` by `_remap`. A copied instruction keeps its own location and only falls back to the call site when it has none.
+
+### Use: the web app
+
+The analysis payload gives every node `line` (start line, or `null`) and `source` (the full span with `via`, or `null`). The slicer page uses them in both directions:
+
+| Interaction | Effect |
+|---|---|
+| Graph node | Small `L17` badge under the node, and a "source: line 9 (via 11)" row in the tooltip |
+| Hover a node or an Instructions row | Its line(s) highlighted in the editor |
+| Compute a slice | All source lines in the slice highlighted in the editor and gutter, the criterion's line marked separately, the editor scrolled to it, and the status bar listing them ("source lines 20–21, 24–25, 28–31, 34–37, 39") |
+| Click a gutter line number | The nodes that line produced are marked in the graph and the table ("Line 12 produced 1 instruction: #4") |
+| Instructions tab | A Line column; clicking it jumps to the line |
+| Edit the source | All links cleared until the next Analyze, so they never point at moved lines |
+
+Parse errors and warnings use the same locations. `StaticParseError.lineno` becomes the error's `line`, which marks the gutter red. Parser warnings become `QS200` diagnostics on their line, and clicking one jumps there. This also serves NFR-12 (every error states the source line where applicable).
+
+## Validation
+
+| Check | Result |
+|---|---|
+| Static vs executing Qiskit parser, 35 programs (web-app examples and `Attachments/Sample Code`) | 32 identical. `library_qft.py` has the same gates with commuting ones reordered; `grovers_algorithm_exception.py` differs because the executing parser picks the transpiled copy; `test.py` has no circuit, so both parsers report none |
+| Same, through the running web app (nodes and edges) | 21 of 22 examples identical; the 22nd is `library_qft.py` |
+| Static OpenQASM vs `qiskit.qasm3` route | Identical on both `.qasm` examples and on a mixed program covering modifiers, `if`/`else`, broadcasting and `gate` definitions |
+| Hostile inputs (dunder access, `eval`, runaway recursion, `9 ** 9 ** 9`, huge format widths, list doubling) | Every one refused cleanly with a line number |
+| Test suite | `tests/core/test_static_parser.py`, `test_static_openqasm_parser.py`, `tests/webapp/test_webapp_static_route.py`, `test_webapp_source_locations.py`; full suite 715 passed |
+
+---
+
+## Proposal: chunking large programs
+
+### The problem
+
+Static parsing makes programs *bigger*, by design. A loop or a helper called in a loop is unrolled into one IR node per gate per iteration, because that is what slicing needs to be exact. A 20-qubit layered ansatz written in 11 lines shows the effect:
+
+| Layers | IR instructions | QPDG edges | Distinct source sites | Parse | Build QPDG | One slice |
+|---|---|---|---|---|---|---|
+| 100 | 3,920 | 5,800 | 3 | 0.09 s | 0.02 s | 0.01 s |
+| 1,000 | 39,020 | 58,000 | 3 | 1.0 s | 0.24 s | 0.11 s |
+| 4,000 | 156,020 | 232,000 | 3 | 4.3 s | 1.1 s | 0.48 s |
+
+Computation scales linearly and stays tolerable. **Analysis does not.** A graph of 156,000 nodes cannot be drawn usefully. The slice from the last measurement contains 99.99% of it, so it answers no question. Every edit re-parses and rebuilds everything. Yet the whole program came from **3 source sites**, and that structure is exactly what the source locations record.
+
+### Key observation: the current rules can be summarised exactly
+
+Every rule in `scripts/Dependencies/rules.py` has the same shape: one pass in program order, keeping a small **state per wire** (qubit or clbit):
+
+| Rule | State per wire | Edges added |
+|---|---|---|
+| `DataQubitRule` | last instruction to touch the qubit | last-writer to next user |
+| `MeasurementRule` | last measurement into the clbit | measurement to a condition reading it |
+| `DataClassicalRule` | last writer of the clbit | writer to a condition reading it |
+| `EntanglementRule` | last entangling gate on the qubit (cleared by measurement) | entangler to every later user until replaced |
+| `PhaseRule` | last phase gate on the qubit (cleared by measurement) | phase gate to every later user until replaced |
+
+A contiguous run of instructions (a **chunk**) therefore interacts with the rest of the program **only through these per-wire states**. For each rule and wire, everything a chunk can do to the outside world is described by two things:
+
+- **consumers:** the chunk's instructions that read the *incoming* state (the first user for last-writer rules; possibly several for the entanglement/phase rules);
+- **exit state:** what the state is when the chunk ends (one of its own instructions, unchanged, or cleared).
+
+The flat QPDG is exactly the union of each chunk's internal edges and the boundary edges obtained by feeding one chunk's exit state to the next chunk's consumers. So chunking under the current rule set is **lossless**, not a heuristic. Any new rule should be checked against this property before adoption.
+
+### Step 1: choose chunks from the source structure
+
+Source locations give a natural, hierarchical chunking:
+
+```mermaid
+flowchart TD
+    P["program"] --> L["for k in range(4000)  (line 10)"]
+    L --> I1["iteration k=0: call layer() (via 10)"]
+    L --> I2["iteration k=1 ..."]
+    I1 --> R["rx block (line 6)"]
+    I1 --> C["cx block (line 8)"]
+    P --> M["measure (line 11)"]
+```
+
+| Chunk kind | Recognised by |
+|---|---|
+| Helper/subroutine call | Consecutive instructions with the same `via` prefix |
+| Loop iteration | The interpreter knows when an iteration starts. Record an iteration counter beside `via` (a small extension: `via` currently records call sites only) |
+| Control-flow block | An `if_else` node already contains its bodies |
+| Composite gate | A `to_gate` block or OpenQASM `gate` is already one instruction with a definition |
+
+Two other strategies are worth keeping as fallbacks:
+
+| Strategy | Idea | Fit |
+|---|---|---|
+| **Source structure** (recommended) | Chunks follow calls, loop iterations and blocks | Matches how the author thinks; chunk labels are source lines; repeated structure is detectable |
+| Wire partition | Connected components of the qubit-interaction graph are fully independent subprograms | Exact and trivial to compute, but rare in real algorithms, which entangle everything eventually |
+| Fixed windows | Every *k* instructions | Always applicable; boundaries are meaningless to the user |
+| Depth layers | Cut by circuit depth | Natural for hardware views; spans many source sites per chunk |
+
+**Decision criteria** (weights sum to 1):
+
+| Criterion | Weight | Source structure | Wire partition | Fixed windows | Depth layers |
+|---|---|---|---|---|---|
+| Meaningful to the user (labels map to code) | 0.30 | 5 | 3 | 1 | 2 |
+| Enables reuse of repeated chunks | 0.25 | 5 | 2 | 1 | 2 |
+| Always applicable | 0.20 | 4 | 1 | 5 | 5 |
+| Bounded chunk size | 0.15 | 3 | 1 | 5 | 4 |
+| Implementation cost (5 = cheapest) | 0.10 | 3 | 5 | 5 | 4 |
+| **Weighted score** | | **4.30** | **2.25** | **2.80** | **3.10** |
+
+Source structure wins. Fixed windows serve as a cap on any source chunk that is still too large, such as a single straight-line function of 50,000 gates.
+
+### Step 2: summarise each chunk
+
+For chunk *C* and each rule *R*, compute once:
+
+- `consumers[R][w]`: instructions in *C* that read the incoming state of wire *w*;
+- `exit[R][w]`: the state of *w* after *C* (an instruction of *C*, *pass-through*, or *cleared*);
+- `transfer[w_out] ⊆ wires_in`: which incoming wire states can reach each exit state through *C*'s internal edges. This is a reachability summary, computed once per chunk and per dependency-type filter.
+
+`transfer` is the quantum analogue of the **summary edges** in Horwitz, Reps and Binkley's interprocedural slicing on the System Dependence Graph. It lets a slice cross a chunk without opening it. Its size is bounded by (wires touched)², which is small even when the chunk has thousands of instructions.
+
+### Step 3: slice over summaries, expand lazily
+
+A backward slice from criterion *n* in chunk *C₀* runs in two phases:
+
+1. **Inside *C₀*:** ordinary BFS, collecting the incoming wire states it reaches (via `consumers`).
+2. **Across chunks:** walk the chunk sequence backwards, carrying only a **set of live wires**. At each chunk, if no live wire is in its exit state, skip it entirely. Otherwise mark it as entered and replace the live set using `transfer`.
+
+Only the chunks marked in phase 2 are expanded into instruction-level nodes, and only when the user asks. Forward slicing is symmetric. Per chunk the cost is O(live wires) instead of O(instructions), so the 4,000-layer example costs 4,000 small set operations rather than a 156,000-node BFS, while giving the same answer.
+
+### Step 4: reuse repeated chunks
+
+Two chunks have identical summaries when they place the same gate names on the same *relative* wires in the same order. Angles do not matter to any current rule. Key a summary by that shape (for example, a hash of `(name, wire positions)` sequences relative to the chunk's wire list) and compute it once. In the example, all 4,000 iterations of `layer()` share **one** summary, so parsing remains linear but graph construction and slicing become proportional to the number of *distinct* chunk shapes.
+
+The same key supports **incremental re-analysis**: an edit that touches lines 6–8 invalidates only the chunks whose locations overlap those lines, so the rest of the summaries are reused. This needs line-shift bookkeeping for edits that add or remove lines.
+
+### Step 5: show it
+
+- **Graph:** collapsed chunks draw as a single box labelled with their source ("`layer()` ×4000, line 10"). Expanding one box reveals its instructions or sub-chunks. A slice colours whole boxes it passes through and leaves untouched chunks visibly out of the slice.
+- **Editor:** the gutter can fold a chunk's lines, using the same line-linking the page already has, and a slice highlights chunk headers instead of thousands of identical lines.
+
+### Caveats and open questions
+
+- **Entanglement grouping** (`scripts/entanglement.py`, the group/uncompute analysis) carries richer state than one value per wire: groups, stacks and dormant parents. Its chunk summary would be the group structure at the boundary, which is still finite but harder to make exact. It should be validated separately.
+- **Dependency-type filters** (FR-14) change reachability, so `transfer` must be computed per filter. Computing lazily and caching per filter keeps this cheap, since few filters are used in practice.
+- **Range limits:** today's Range control (first/last instruction) would become chunk-aware ("show chunks 10–20").
+- **Correctness test:** for every example and for randomly generated circuits, a chunked slice must equal the flat slice. That property check should land with the first implementation.
+
+### Suggested plan
+
+| Milestone | Deliverable |
+|---|---|
+| 1 | Record loop-iteration boundaries in the interpreters, beside `via`. Add `chunks(program)` returning the chunk tree from locations |
+| 2 | Per-rule chunk summaries (`consumers`, `exit`, `transfer`), plus a property test that stitched summaries rebuild the flat QPDG exactly |
+| 3 | Summary-level slicer with lazy expansion; property test that chunked slices equal flat slices |
+| 4 | Shape-keyed summary cache; measure on the 4,000-layer program |
+| 5 | Collapsed-chunk rendering and gutter folding in the web app |
+
+---
+
+## References
+
+- S. Horwitz, T. Reps, D. Binkley, "Interprocedural slicing using dependence graphs," *ACM TOPLAS* 12(1), 1990: summary edges and the System Dependence Graph, the model for Step 2.
+- OpenQASM 3 language specification and reference parser (`openqasm3` package): source of the syntax tree and spans.
+- Related pages: [Quantum Program Dependence Graph](Research/Quantum-Program-Dependence-Graph), [Quantum Slicing](Research/Quantum-Slicing), [Quantum Dependencies](Research/Quantum-Dependencies), [Quantum Syntax](Research/Quantum-Syntax).
+- Code: `scripts/Parsers/staticqiskitparser.py`, `scripts/Parsers/staticopenqasmparser.py`, `scripts/qinstruction.py` (`SourceLocation`), `webapp/analysis.py` (`_describe_location`), `webapp/static/js/slicer.js` (source links).
