@@ -53,7 +53,7 @@ The programs are copied from commit `bb853b8` into `benchmarks/bugs4q/programs/`
 
 | Linter | Reads |
 |---|---|
-| Quick checks (`QS000`-`QS011`) | the Python syntax tree |
+| Quick checks (`QS000`-`QS012`) | the Python syntax tree |
 | Dependence checks (`QD01`-`QD03`) | the circuit the static parser rebuilds, and its dependence graph |
 | LintQ (`LQ01`-`LQ10`) | our reimplementation of LintQ's ten queries on the syntax tree |
 | LintQ (original, CodeQL) | LintQ's own CodeQL queries, where CodeQL is installed |
@@ -110,6 +110,7 @@ So the Bugs4Q numbers mostly tell us how much old-API code there is, not how goo
 ## What we changed because of it
 
 * **QS011, removed Qiskit API:** one quick-check rule for methods, names and modules that Qiskit 2.6.0 no longer has (`u1`/`u2`/`u3`, `cu1`, `cnot`, `toffoli`, `iden`, `bind_parameters`, `Aer`, `BasicAer`, `IBMQ`, `qiskit.extensions`, `qiskit.tools`, ...), each with its replacement. `c_if` and `execute` keep QS008 and QS009.
+* **QS012, unknown Qiskit name:** added later, from the LLM-generated QuantumKatas bugs (the `qiskit-llm-bugs` harness), where models import names Qiskit never had (`CNOT`, `X` or `MCX` from `qiskit.circuit.library`, `AerSimulator` from `qiskit`). It looks every `from qiskit... import` up in the installed Qiskit and suggests the real name (`CXGate`, `XGate`, `from qiskit_aer import AerSimulator`). On that dataset it detects 21 of 104 bugs, never firing on a fixed program; on Bugs4Q it detects 3, all already caught by other rules, so the total stays 13 of 62.
 * **`from qiskit import *`:** the static parser now treats a star-imported name it does not model (such as `transpile`) as an opaque value, as it already did for an explicit import, instead of failing. That took Bugs4Q coverage from 26 to 47 of 124 programs.
 * **Qiskit is frozen at 2.6.0**, pinned in `requirements.txt` with the Aer and QASM3-import versions it was tested with; a test fails if a different version is installed. Moving versions is a deliberate change (see the README's "Supported Qiskit version").
 
