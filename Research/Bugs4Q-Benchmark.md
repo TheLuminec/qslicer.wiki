@@ -53,8 +53,8 @@ The programs are copied from commit `bb853b8` into `benchmarks/bugs4q/programs/`
 
 | Linter | Reads |
 |---|---|
-| Quick checks (`QS000`-`QS012`) | the Python syntax tree |
-| Dependence checks (`QD01`-`QD03`) | the circuit the static parser rebuilds, and its dependence graph |
+| Quick checks (`QS000`-`QS013`) | the Python syntax tree |
+| Dependence checks (`QD01`-`QD04`) | the circuit the static parser rebuilds, and its dependence graph |
 | LintQ (`LQ01`-`LQ10`) | our reimplementation of LintQ's ten queries on the syntax tree |
 | LintQ (original, CodeQL) | LintQ's own CodeQL queries, where CodeQL is installed |
 
@@ -111,6 +111,21 @@ So the Bugs4Q numbers mostly tell us how much old-API code there is, not how goo
 
 * **QS011, removed Qiskit API:** one quick-check rule for methods, names and modules that Qiskit 2.6.0 no longer has (`u1`/`u2`/`u3`, `cu1`, `cnot`, `toffoli`, `iden`, `bind_parameters`, `Aer`, `BasicAer`, `IBMQ`, `qiskit.extensions`, `qiskit.tools`, ...), each with its replacement. `c_if` and `execute` keep QS008 and QS009.
 * **QS012, unknown Qiskit name:** added later, from the LLM-generated QuantumKatas bugs (the `qiskit-llm-bugs` harness), where models import names Qiskit never had (`CNOT`, `X` or `MCX` from `qiskit.circuit.library`, `AerSimulator` from `qiskit`). It looks every `from qiskit... import` up in the installed Qiskit and suggests the real name (`CXGate`, `XGate`, `from qiskit_aer import AerSimulator`). On that dataset it detects 21 of 104 bugs, never firing on a fixed program; on Bugs4Q it detects 3, all already caught by other rules, so the total stays 13 of 62.
+* **QD04, Qiskit rejects an operation:** the static parser raises Qiskit's `CircuitError` where Qiskit would (a qubit index out of range, the same qubit twice, a gate given the wrong number of qubits), at the line inside a helper where it happens; this dependence check reports it. Only Qiskit's own errors count: the parser's `NameError`s and `TypeError`s also appear on fixed programs, where they come from what it cannot model.
+* **QS013, unknown Qiskit method or argument:** `qc.clbit(0)` (`clbits`), `qc.mcx(..., control_state=1)` (`ctrl_state`), `IntegerComparator(ge=True)` (`geq`), looked up in the installed Qiskit on known circuits and imported Qiskit classes.
+* **Fewer false alarms:** QS001 counts circuits a file loads or generates and functions that take one; QS005 accepts circuits whose state is read (Statevector, Operator, an Estimator, `get_statevector()`) or that go into a helper, unless they are also sampled; QS006 does not judge a circuit handed to a helper.
+* **Scaffolding is not graded:** a dataset can mark lines it appended (`ignore_from_line`); the harness marks the test call it adds to each kata.
+
+Their effect, all rules of the three linters selected:
+
+| Dataset | Detected | Warnings buggy / fixed | Warnings on a fault line |
+|---|---|---|---|
+| QuantumKatas LLM bugs, before QS012 | 9 of 104 | 240 / 234 | 5% |
+| QuantumKatas LLM bugs, now | **37 of 104** | 66 / **6** | **97%** |
+| Bugs4Q, before QS012 | 13 of 62 | 154 / 144 | 28% |
+| Bugs4Q, now | 13 of 62 | 182 / 156 | 30% |
+
+The 67 kata bugs still missed are mostly wrong-logic bugs (`AssertionError`: the wrong gate, a wrong control, a missing step) that no rule can see without knowing what the circuit is for. Bugs4Q's count does not move because its remaining bugs are in Qiskit itself or need execution, as described above; its extra warnings are the new rules reporting old APIs that many Bugs4Q fixes still use.
 * **`from qiskit import *`:** the static parser now treats a star-imported name it does not model (such as `transpile`) as an opaque value, as it already did for an explicit import, instead of failing. That took Bugs4Q coverage from 26 to 47 of 124 programs.
 * **Qiskit is frozen at 2.6.0**, pinned in `requirements.txt` with the Aer and QASM3-import versions it was tested with; a test fails if a different version is installed. Moving versions is a deliberate change (see the README's "Supported Qiskit version").
 
