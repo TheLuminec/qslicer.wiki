@@ -54,7 +54,7 @@ The programs are copied from commit `bb853b8` into `benchmarks/bugs4q/programs/`
 | Linter | Reads |
 |---|---|
 | Quick checks (`QS000`-`QS013`) | the Python syntax tree |
-| Dependence checks (`QD01`-`QD04`) | the circuit the static parser rebuilds, and its dependence graph |
+| Dependence checks (`QD01`-`QD05`) | the circuit the static parser rebuilds, and its dependence graph |
 | LintQ (`LQ01`-`LQ10`) | our reimplementation of LintQ's ten queries on the syntax tree |
 | LintQ (original, CodeQL) | LintQ's own CodeQL queries, where CodeQL is installed |
 
