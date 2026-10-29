@@ -53,8 +53,8 @@ The programs are copied from commit `bb853b8` into `benchmarks/bugs4q/programs/`
 
 | Linter | Reads |
 |---|---|
-| Quick checks (`QS000`-`QS013`) | the Python syntax tree |
-| Dependence checks (`QD01`-`QD05`) | the circuit the static parser rebuilds, and its dependence graph |
+| Quick checks (`QS000`-`QS014`) | errors Python or Qiskit would raise: the Python syntax tree, Qiskit's own names and signatures, and what Qiskit rejects while the circuit is rebuilt |
+| Dependence checks (`QD01`-`QD08`) | quantum mistakes in the circuit the static parser rebuilds, and its dependence graph |
 | LintQ (`LQ01`-`LQ10`) | our reimplementation of LintQ's ten queries on the syntax tree |
 | LintQ (original, CodeQL) | LintQ's own CodeQL queries, where CodeQL is installed |
 
@@ -115,6 +115,8 @@ So the Bugs4Q numbers mostly tell us how much old-API code there is, not how goo
 * **QS013, unknown Qiskit method or argument:** `qc.clbit(0)` (`clbits`), `qc.mcx(..., control_state=1)` (`ctrl_state`), `IntegerComparator(ge=True)` (`geq`), looked up in the installed Qiskit on known circuits and imported Qiskit classes.
 * **Fewer false alarms:** QS001 counts circuits a file loads or generates and functions that take one; QS005 accepts circuits whose state is read (Statevector, Operator, an Estimator, `get_statevector()`) or that go into a helper, unless they are also sampled; QS006 does not judge a circuit handed to a helper.
 * **Scaffolding is not graded:** a dataset can mark lines it appended (`ignore_from_line`); the harness marks the test call it adds to each kata.
+
+* **Rules reorganised (2026-10-29):** quick checks are now the errors Python or Qiskit would raise, and dependence checks the quantum-side mistakes, both on by default. QD04 became QS014; QS005, QS006 and QS010 moved to the rebuilt circuit as QD06 (no measurement), QD07 (idle qubit) and QD08 (cancelling pair); QS007 folded into QD02. The codes above and in the earlier results are the ones in use at the time. Afterwards, all rules: Bugs4Q 15 of 62, QuantumKatas LLM bugs 37 of 104.
 
 Their effect, all rules of the three linters selected:
 
