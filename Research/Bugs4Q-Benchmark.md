@@ -116,7 +116,7 @@ So the Bugs4Q numbers mostly tell us how much old-API code there is, not how goo
 * **Fewer false alarms:** QS001 counts circuits a file loads or generates and functions that take one; QS005 accepts circuits whose state is read (Statevector, Operator, an Estimator, `get_statevector()`) or that go into a helper, unless they are also sampled; QS006 does not judge a circuit handed to a helper.
 * **Scaffolding is not graded:** a dataset can mark lines it appended (`ignore_from_line`); the harness marks the test call it adds to each kata.
 
-* **Rules reorganised (2026-10-29):** quick checks are now the errors Python or Qiskit would raise, and dependence checks the quantum-side mistakes, both on by default. QD04 became QS014; QS005, QS006 and QS010 moved to the rebuilt circuit as QD06 (no measurement), QD07 (idle qubit) and QD08 (cancelling pair); QS007 folded into QD02. The codes above and in the earlier results are the ones in use at the time. Afterwards, all rules: Bugs4Q 15 of 62, QuantumKatas LLM bugs 37 of 104.
+* **Rules reorganised (2026-10-29):** quick checks are now the errors Python or Qiskit would raise, and dependence checks the quantum-side mistakes, both on by default. QD04 became QS014; QS005, QS006 and QS010 moved to the rebuilt circuit as QD06 (no measurement), QD07 (idle qubit) and QD08 (cancelling pair); QS007 folded into QD02. The codes above and in the earlier results are the ones in use at the time. The freed codes were reused for newer quick checks: QS005 deprecated API, QS006 result discarded, QS007 unpacked list in a fixed-size gate, QS010 simulator result never saved. Afterwards, all rules: Bugs4Q 15 of 62, QuantumKatas LLM bugs 37 of 104.
 
 Their effect, all rules of the three linters selected:
 
