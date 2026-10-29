@@ -30,5 +30,4 @@
 **Tooling and evaluation**
 
 - [Static Parsing](Research/Static-Parsing)
-- [LintQ](Research/LintQ)
 - [Bugs4Q Benchmark](Research/Bugs4Q-Benchmark)
