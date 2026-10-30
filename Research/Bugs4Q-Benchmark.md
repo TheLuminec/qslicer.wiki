@@ -124,10 +124,10 @@ Their effect, all rules of the three linters selected:
 | Dataset | Detected | Warnings buggy / fixed | Warnings on a fault line |
 |---|---|---|---|
 | QuantumKatas LLM bugs, before QS012 | 9 of 104 | 240 / 234 | 5% |
-| QuantumKatas LLM bugs, after the reorganisation | 37 of 104 | 66 / 6 | 97% |
+| QuantumKatas LLM bugs, with QS011-QS013 and QD04 | 37 of 104 | 66 / 6 | 97% |
 | QuantumKatas LLM bugs, now | **46 of 104** | 80 / **7** | **96%** |
 | Bugs4Q, before QS012 | 13 of 62 | 154 / 144 | 28% |
-| Bugs4Q, after the reorganisation | 13 of 62 | 182 / 156 | 30% |
+| Bugs4Q, with QS011-QS013 and QD04 | 13 of 62 | 182 / 156 | 30% |
 | Bugs4Q, now | 15 of 62 | 190 / 164 | 31% |
 
 The 58 kata bugs still missed are mostly wrong-logic bugs (`AssertionError`: the wrong gate, a wrong control, a missing step) that no rule can see without knowing what the circuit is for. Bugs4Q's count does not move because its remaining bugs are in Qiskit itself or need execution, as described above; its extra warnings are the new rules reporting old APIs that many Bugs4Q fixes still use.
