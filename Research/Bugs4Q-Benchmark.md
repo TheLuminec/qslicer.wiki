@@ -117,17 +117,20 @@ So the Bugs4Q numbers mostly tell us how much old-API code there is, not how goo
 * **Scaffolding is not graded:** a dataset can mark lines it appended (`ignore_from_line`); the harness marks the test call it adds to each kata.
 
 * **Rules reorganised (2026-10-29):** quick checks are now the errors Python or Qiskit would raise, and dependence checks the quantum-side mistakes, both on by default. QD04 became QS014; QS005, QS006 and QS010 moved to the rebuilt circuit as QD06 (no measurement), QD07 (idle qubit) and QD08 (cancelling pair); QS007 folded into QD02. The codes above and in the earlier results are the ones in use at the time. The freed codes were reused for newer quick checks: QS005 deprecated API, QS006 result discarded, QS007 unpacked list in a fixed-size gate, QS010 simulator result never saved. Afterwards, all rules: Bugs4Q 15 of 62, QuantumKatas LLM bugs 37 of 104.
+* **More rules from the kata misses (2026-10-29):** quick checks QS005 (deprecated Qiskit API), QS006 (a returned circuit thrown away), QS007 (an unpacked list in a fixed-size gate), QS010 (`get_statevector()` with nothing saved) and QS015 (a classical bit assumed on a circuit a function is given); dependence checks QD09 (a condition no measurement sets) and QD10 (a gate with no effect on the state just prepared); QS004 and QS013 extended. Each was checked against the fixed programs and the 652 reference solutions before it went in.
 
 Their effect, all rules of the three linters selected:
 
 | Dataset | Detected | Warnings buggy / fixed | Warnings on a fault line |
 |---|---|---|---|
 | QuantumKatas LLM bugs, before QS012 | 9 of 104 | 240 / 234 | 5% |
-| QuantumKatas LLM bugs, now | **37 of 104** | 66 / **6** | **97%** |
+| QuantumKatas LLM bugs, after the reorganisation | 37 of 104 | 66 / 6 | 97% |
+| QuantumKatas LLM bugs, now | **46 of 104** | 80 / **7** | **96%** |
 | Bugs4Q, before QS012 | 13 of 62 | 154 / 144 | 28% |
-| Bugs4Q, now | 13 of 62 | 182 / 156 | 30% |
+| Bugs4Q, after the reorganisation | 13 of 62 | 182 / 156 | 30% |
+| Bugs4Q, now | 15 of 62 | 190 / 164 | 31% |
 
-The 67 kata bugs still missed are mostly wrong-logic bugs (`AssertionError`: the wrong gate, a wrong control, a missing step) that no rule can see without knowing what the circuit is for. Bugs4Q's count does not move because its remaining bugs are in Qiskit itself or need execution, as described above; its extra warnings are the new rules reporting old APIs that many Bugs4Q fixes still use.
+The 58 kata bugs still missed are mostly wrong-logic bugs (`AssertionError`: the wrong gate, a wrong control, a missing step) that no rule can see without knowing what the circuit is for. Bugs4Q's count does not move because its remaining bugs are in Qiskit itself or need execution, as described above; its extra warnings are the new rules reporting old APIs that many Bugs4Q fixes still use.
 * **`from qiskit import *`:** the static parser now treats a star-imported name it does not model (such as `transpile`) as an opaque value, as it already did for an explicit import, instead of failing. That took Bugs4Q coverage from 26 to 47 of 124 programs.
 * **Qiskit is frozen at 2.6.0**, pinned in `requirements.txt` with the Aer and QASM3-import versions it was tested with; a test fails if a different version is installed. Moving versions is a deliberate change (see the README's "Supported Qiskit version").
 
