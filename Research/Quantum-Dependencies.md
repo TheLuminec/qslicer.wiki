@@ -4,9 +4,9 @@
 
 When analyzing quantum programs, we need to understand how different parts affect each other. These relationships are called **dependencies**. Quantum programs have the same dependencies as classical programs, *plus* several new ones arising from the unique rules of quantum mechanics.
 
-This page defines the quantum-specific dependency types captured in our **Quantum Program Dependence Graph (QPDG)**, and explains how the QPDG enables **quantum program slicing** - a technique for isolating only the parts of a program relevant to a particular computation.
+This page defines the quantum-specific dependency types captured in our **Quantum Dependence Graph (QDG)**, and explains how the QDG enables **quantum program slicing** - a technique for isolating only the parts of a program relevant to a particular computation.
 
-> **Source:** https://ieeexplore.ieee.org/document/11029533
+> **Source:** https://ieeexplore.ieee.org/document/11029533 (the paper calls the graph the Quantum Program Dependence Graph, QPDG; this project calls it the QDG)
 
 ---
 
@@ -36,15 +36,15 @@ Classical dependencies include **data** and **control** dependencies from classi
 
 ---
 
-## [Quantum Program Dependence Graph (QPDG)](Research/Quantum-Dependencies/Quantum-Program-Dependence-Graph)
+## [Quantum Dependence Graph (QDG)](Research/Quantum-Dependencies/Quantum-Program-Dependence-Graph)
 
-The **Quantum Program Dependence Graph (QPDG)** is a representation that combines both classical and quantum dependencies into one directed graph. Its nodes represent program statements, and its edges represent dependency relationships such as control, data, entanglement, measurement, and qubit-state dependence. The QPDG extends the classical Program Dependence Graph so that analyses like slicing, debugging, and optimization remain valid for quantum programs.
+The **Quantum Dependence Graph (QDG)** is a representation that combines both classical and quantum dependencies into one directed graph. Its nodes represent program statements, and its edges represent dependency relationships such as control, data, entanglement, measurement, and qubit-state dependence. The QDG extends the classical Program Dependence Graph so that analyses like slicing, debugging, and optimization remain valid for quantum programs.
 
 ---
 
 ## Why Quantum Dependencies Matter for [Quantum Slicing](Research/Quantum-Slicing)
 
-A slice respecting only classical dependencies might look correct but produce wrong results on a quantum computer. For example, removing a statement that created an entangled state changes measurement outcomes in ways classical data flow cannot capture, and omitting a measurement severs any conditional branches that depend on it. Building slices from the QPDG ensures the result is not just syntactically smaller, but **semantically equivalent** to the original program with respect to the variables of interest.
+A slice respecting only classical dependencies might look correct but produce wrong results on a quantum computer. For example, removing a statement that created an entangled state changes measurement outcomes in ways classical data flow cannot capture, and omitting a measurement severs any conditional branches that depend on it. Building slices from the QDG ensures the result is not just syntactically smaller, but **semantically equivalent** to the original program with respect to the variables of interest.
 
 ---
 

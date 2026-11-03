@@ -3,8 +3,8 @@ This page records what the Bugs4Q benchmark is, how we run our linters against i
 > [!note] Summary:
 >
 > - Bugs4Q's 62 Qiskit bugs (each a buggy program and the program that fixed it) are in the repository and run from the web app's **Benchmark** page or `python benchmarks/run_benchmark.py`. The benchmark grades whichever lint rules are selected, across every linter at once, and compares them with recorded runs of other tools. Nothing is executed.
-> - Best result: **13 of 62 bugs detected** by all our rules combined (quick checks 11, dependence checks 2, LintQ 1). Our LintQ port and the original LintQ give identical results.
-> - **Bugs4Q is not what we need.** Most of its bugs are bugs *in Qiskit* or advanced misuse, not the mistakes students make; 8 of our 13 detections come from "this API was removed" checks; the beginner-like Stack Overflow bugs score 0 of 7.
+> - Current result: **15 of 62 bugs detected** by the three built-in linters combined (quick checks 11, dependence checks 4, LintQ 1). Our LintQ port and the original LintQ give identical results.
+> - **Bugs4Q is not what we need.** Most of its bugs are bugs *in Qiskit* or advanced misuse, not the mistakes students make; 9 of our 15 detections come from removed- or unknown-API checks; the beginner-like Stack Overflow bugs score 0 of 7.
 > - **Decision:** keep Bugs4Q as a regression check and as the way to compare against LintQ, but do not optimize for it. Build a benchmark of student-style bugs instead (see [Next steps](#next-steps)); the team is choosing the bug classes.
 
 ---
@@ -53,8 +53,8 @@ The programs are copied from commit `bb853b8` into `benchmarks/bugs4q/programs/`
 
 | Linter | Reads |
 |---|---|
-| Quick checks (`QS000`-`QS014`) | errors Python or Qiskit would raise: the Python syntax tree, Qiskit's own names and signatures, and what Qiskit rejects while the circuit is rebuilt |
-| Dependence checks (`QD01`-`QD08`) | quantum mistakes in the circuit the static parser rebuilds, and its dependence graph |
+| Quick checks (`QS000`-`QS016`) | errors Python or Qiskit would raise: the Python syntax tree, Qiskit's own names and signatures, and what Qiskit rejects while the circuit is rebuilt |
+| Dependence checks (`QD01`-`QD03`, `QD05`-`QD10`) | quantum mistakes in the circuit the static parser rebuilds, and its dependence graph |
 | LintQ (`LQ01`-`LQ10`) | our reimplementation of LintQ's ten queries on the syntax tree |
 | LintQ (original, CodeQL) | LintQ's own CodeQL queries, where CodeQL is installed |
 
@@ -62,13 +62,13 @@ The LintQ port gives exactly the original's 190 warnings on 239 test programs (L
 
 ## Results
 
-Qiskit 2.6.0, all rules of the three built-in linters selected. The static parser reads 47 of the 124 programs.
+Qiskit 2.6.0, all rules of the three built-in linters selected (`python benchmarks/run_benchmark.py --rules quick,dependence,lintq`), at commit `88aaa0c` on 2026-11-02. The static parser reads 48 of the 124 programs. Earlier results, under the rule codes in use at the time, are in [What we changed because of it](#what-we-changed-because-of-it).
 
 | Tool | Detected (of 62) | Excluding rewrites | Hit | Programs warned | Warnings buggy / fixed | Warnings on a fault line |
 |---|---|---|---|---|---|---|
-| All rules combined | 13 | 8 | 28 | 57 | 153 / 144 | 28% |
-| Quick checks | 11 | 6 | 23 | 57 | 125 / 119 | 27% |
-| Dependence checks | 2 | 2 | 4 | 4 | 7 / 5 | 71% |
+| All rules combined | 15 | 9 | 29 | 53 | 190 / 164 | 31% |
+| Quick checks | 11 | 6 | 21 | 48 | 140 / 126 | 30% |
+| Dependence checks | 4 | 3 | 7 | 15 | 29 / 18 | 41% |
 | LintQ (port) | 1 | 0 | 3 | 18 | 21 / 20 | 19% |
 | LintQ (original) | 1 | 0 | 3 | 18 | 21 / 20 | 19% |
 
@@ -78,22 +78,25 @@ By source:
 |---|---|---|
 | GitHub issues | 37 | 5 |
 | Stack Overflow | 7 | 0 |
-| Stack Exchange | 18 | 8 |
+| Stack Exchange | 18 | 10 |
 
-What detected them:
+What detected them. A bug can be detected by several rules, so the counts add up to more than 15.
 
 | Rule | Bugs detected | Kind of bug |
 |---|---|---|
 | QS011 removed Qiskit API | 6 | the fix moved to a newer API (`iden` to `id`, `compile` to `transpile`, ...) |
-| QS009 `execute()` removed | 2 | the same |
+| QS012 unknown Qiskit name | 3 | an import of a name Qiskit does not have |
+| QS009 `execute()` removed | 2 | the same kind of migration |
+| QS013 unknown Qiskit method or argument | 2 | a method or keyword the installed Qiskit lacks |
 | QS000 syntax error | 2 | both are rewrites |
-| QS005 no measurement | 2 | |
 | QS001 no circuit | 1 | a rewrite |
 | QD01 dead gate | 1 | Stack Exchange 5959 (Grover): gates on ancillas no measured bit depends on |
 | QD02 measurement overwritten | 1 | Stack Exchange 6692: both measurements write one classical bit |
-| LQ08 / LQ09 (LintQ) | 1 | a rewrite |
+| QD05 control never set | 1 | Stack Exchange 18448 ("Initialization"): the fix adds the gate that prepares a control left at \|0⟩ |
+| QD07 idle qubit | 1 | Stack Exchange 9871, a rewrite |
+| LQ08 / LQ09 (LintQ) | 1 | Stack Exchange 9943, a rewrite |
 
-The dependence checks are the most precise rules (71% of their warnings on a fault line) and the only ones that found logic bugs.
+The dependence checks have the highest warning precision of the three linters (41% of their warnings on a fault line). They are the only rules that found logic bugs.
 
 ## Why Bugs4Q is not what we need
 

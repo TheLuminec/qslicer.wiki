@@ -24,7 +24,7 @@
   - [Qubit Data Dependence](Research/Quantum-Dependencies/Qubit-Data-Dependence)
   - [Entanglement Dependence](Research/Quantum-Dependencies/Entanglement-Dependence)
   - [Measurement Dependence](Research/Quantum-Dependencies/Measurement-Dependence)
-- [Quantum Program Dependence Graph](Research/Quantum-Program-Dependence-Graph)
+- [Quantum Dependence Graph (QDG)](Research/Quantum-Program-Dependence-Graph)
   - [Approximate Representation](Research/Quantum-Program-Dependence-Graph/Approximate-Representation)
 
 **Tooling and evaluation**
