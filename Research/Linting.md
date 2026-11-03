@@ -113,7 +113,7 @@ The slicer keeps every instruction that could change the output. These checks re
 
 How some of them decide:
 
-- **QD01** uses the slicer directly. With *M* the measurements, the live set is the union of BS(*m*) over every *m* in *M*. Because the QDG over-approximates dependence, a gate outside the live set has no dependence path to any measured bit, so removing it cannot change what the program measures.
+- **QD01** uses the slicer directly. With *W* the instructions that write a classical bit (measurements, `store` copies, and `if_test` blocks whose body measures), the live set is the union of BS(*w*) over every *w* in *W*. The block case matters because a block lists only its condition bits, not what its body writes. Because the QDG over-approximates dependence, a gate outside the live set has no dependence path to any bit the program writes, so removing it cannot change the program's classical output. QD01 runs only on a circuit that measures at least once.
 - **QD05** follows the set of qubits provably still in \|0⟩. Diagonal gates, controlled-phase gates and measurements keep a qubit there, a reset returns it, and anything else, including an unknown or conditioned instruction, takes it out.
 - **QD10** follows each qubit's Pauli eigenstate (±X, ±Y, ±Z) through single-qubit Clifford gates.
 
