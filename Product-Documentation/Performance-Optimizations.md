@@ -6,6 +6,7 @@ This page records how the slicer was made responsive on large circuits: how the 
 > - **The lag was in the browser, not the slicer.** The graph rebuilt all 141,560 of its SVG elements on every click, slice, filter and drag; a node click blocked the page for about 2 s, while the server computed the slice in 20 to 40 ms.
 > - **The fix was to draw only what is in view** and to turn state changes into class changes. The page now holds about 350 graph elements, a click blocks for under 1 ms, and a slice shows 33 ms after the click. SVG, the layout, the PNG export and server-side slicing all stayed.
 > - **The server sends half as much, once.** Gate reference cards go once per response instead of once per node (11.3 MB to 5.8 MB, 280 KB gzipped), the linters share the analysis's QDG, and an identical request is answered from a cache.
+> - **The desktop viewer (`qslicer viz`) was rewritten the same way:** only what is in view becomes matplotlib artists, labels are glyph outlines rather than `Text`, and a pan or hover redraws only the graph over a saved background. On Shor a pan step or hover takes about 25 ms, a click-to-slice about 50 to 70 ms. See [The desktop viewer](#the-desktop-viewer-qslicer-viz).
 > - **Still slow:** the first, cold analysis of a large file (about 2.2 s of static parsing for Shor). See [What is left](#what-is-left).
 
 ---
@@ -19,12 +20,13 @@ This page records how the slicer was made responsive on large circuits: how the 
 5. [Browser: the instruction table](#browser-the-instruction-table)
 6. [Browser: keeping analyses in the tab](#browser-keeping-analyses-in-the-tab)
 7. [Server](#server)
-8. [Results](#results)
-9. [How to measure](#how-to-measure)
-10. [Traps](#traps)
-11. [Tests that guard this](#tests-that-guard-this)
-12. [What is left](#what-is-left)
-13. [References](#references)
+8. [The desktop viewer (qslicer viz)](#the-desktop-viewer-qslicer-viz)
+9. [Results](#results)
+10. [How to measure](#how-to-measure)
+11. [Traps](#traps)
+12. [Tests that guard this](#tests-that-guard-this)
+13. [What is left](#what-is-left)
+14. [References](#references)
 
 ---
 
@@ -148,6 +150,47 @@ Done by a subagent working in parallel on the server files only, then reviewed a
 
 A warm miss for Shor now splits roughly as: QDG 0.22 s, quick checks 0.17 s, other dependence checks 0.19 s, node descriptions 0.125 s, edge descriptions 0.08 s, JSON encoding 0.065 s, gzip 0.04 s.
 
+## The desktop viewer (qslicer viz)
+
+`qslicer/viz/visualizer.py` was a networkx drawing that called `draw_networkx_edges` once per edge and put a `Text` on every node: fine for twenty instructions, unusable for Shor, where it had not finished building its first frame after 15 minutes (Agg canvas, killed by a timeout). It was rewritten to look and behave like the web page's graph (same layout, colors, classical-bit routing, lint markers, overview strip, circuit picker) and to stay responsive on Shor. The data side is `qslicer/viz/model.py`, which does not import matplotlib.
+
+### Decisions
+
+| Question | Chosen | Not chosen, and why |
+|---|---|---|
+| What renders it? | **matplotlib**, still the `[viz]` extra | An HTML page built from `graph.js`: identical to the web page, but the package would have to ship the web app's JavaScript, and slicing would need a server or a second implementation |
+| Lint | **On by default, on a background thread**; `l` hides the markers, `--no-lint` skips running them | Off by default: the findings are half of what the web page shows |
+
+### What made it fast
+
+- **Culling, as on the page.** x grows with the instruction index, so the nodes in a strip are one run of ids found by bisection (`Graph.nodes_in`), and the edges are one numpy mask over their x extents (`Graph.edges_in`), about 20 µs for Shor. The drawn window is the view plus a quarter of a view either side (`OVERSCAN = 0.25`, less than the page's 0.5: matplotlib redraws every artist on every frame, so overscan is not free here). About 50 nodes and 150 edges are drawn at the default zoom, 170 and 360 at the zoom limit.
+- **A fixed set of collections.** Boxes, edges, arrowheads, spans and ticks are one `PolyCollection` or `LineCollection` each, whose data is replaced on a rebuild. Curves are sampled quadratic Béziers built for all visible edges at once in numpy.
+- **No `Text` in the graph.** A `Text` costs about 0.3 ms per draw in font lookup and layout; 140 labels were half the frame. Labels are now glyph outlines in one `PathCollection`: the font is monospaced, so each character's `TextPath` is made once and a label is a few array copies (`_Glyphs`). As a side effect the text scales with the zoom, as the page's SVG text does. The wire names are drawn the same way, pinned to the view's left edge.
+- **Blitting.** The 17 buttons and the legend cost 31 ms per draw and almost never change. In a window, the graph axes, the overview and the three status lines are `animated`; a full draw saves the rest (`draw_event` -> `copy_from_bbox`), and a pan, hover or slice restores it and draws only those parts. A change to a button or chip (direction, lint, a dependency filter, another circuit) asks for one full draw. Redraws requested while events are still queued are merged into one (a 1 ms single-shot timer), so a drag cannot fall behind the pointer.
+- **The linters off the main thread.** The quick checks import Qiskit's API tables on first use (about 1.5 s for any file), so the window opens first and the markers appear when the thread finishes, polled by a 120 ms canvas timer.
+
+### Numbers (Shor's main circuit)
+
+Agg canvas, time for the action and its redraw:
+
+| | First rewrite (culled, `Text` labels, full draws) | After |
+|---|---|---|
+| Idle frame | 95 ms | 19 ms with blitting |
+| Pan step | 257 ms | 19 to 27 ms |
+| Hover | 257 ms | 25 ms |
+| Click to slice | 243 ms | 48 ms (22 ms of it the slicer's BFS) |
+| Pan at the zoom limit | 177 ms | 27 ms |
+| Switch circuit (kept / first time) | | 50 to 65 ms / 120 ms |
+
+In a real TkAgg window (driven with synthetic events) the Tk blit adds about 20 ms: click to slice 65 to 70 ms, drag and scroll steps 23 to 45 ms, and the markers arrived 1.5 to 1.8 s after the window opened. Opening Shor takes about 1.6 s of parsing plus 0.2 s for the QDG before the window shows.
+
+### Traps
+
+- **A collection broadcasts its widths and dash styles to the least common multiple of their lengths**, every time either is set (`Collection._bcast_lwls`). Setting a 170-long width list while the 160-long dash list of the last view is still there builds 2,720 dash patterns; that was 60 ms per pan. Set a single style first, then the widths, then the dashes (`_set_lines`).
+- **On the Agg canvas `draw_idle` draws at once**, so a benchmark that calls an action and then `canvas.draw()` counts two draws. In a window it is deferred and merged.
+- **`savefig` skips `animated` artists.** The toolbar's Save and `--save` would write an empty graph. `fig.savefig` is wrapped to clear the flag for the save, and the draw event skips its own pass while the flag is off, or the status lines are drawn twice.
+- **Matplotlib's default keys** take `left`, `right`, `l`, `k`, `f`, `g`, `h`, `s` and more. The default handler is disconnected and called only for the keys the viewer does not use.
+
 ## Results
 
 Shor's main circuit, same machine, before and after:
@@ -228,6 +271,7 @@ Things that cost time during this work, for the next session to skip:
 | `tests/webapp/test_webapp_analysis.py` | Node shape without `gate`, `gates` covering every node name, `_format_param` identical to the old implementation |
 | `tests/webapp/test_webapp_examples.py` | The Shor example's size, edges and circuits. The slice sweep slices from every node only up to 400 nodes and samples an even spread beyond, otherwise Shor alone would take minutes |
 | `tests/core/test_static_parser.py` | The Shor example's static rebuild matches executed Qiskit instruction for instruction |
+| `tests/core/test_viz.py` | The viewer's culling against a brute-force scan, classical-edge bits, slices equal to `qslicer`'s, lint findings on their instructions, run-time values, a few hundred artists at most for Shor at any zoom, the circuit picker, blitting and `savefig`, the `viz` command line |
 
 None of these measure speed. A slowdown would show up only in use, or by repeating the measurements above.
 
@@ -243,6 +287,7 @@ None of these measure speed. A slowdown would show up only in use, or by repeati
 ## References
 
 - Commits on `module-refactor`: `596c3f2` (following `main()`, values only a run decides, the Circuit picker, the Shor example) and `93320e3` (everything on this page).
+- Code (viewer): `qslicer/viz/model.py`, `qslicer/viz/visualizer.py`.
 - Code: `webapp/static/js/graph.js`, `webapp/static/js/slicer.js`, `webapp/static/css/style.css`, `webapp/analysis.py`, `webapp/app.py`, `qslicer/lint/registry.py`, `qslicer/lint/plugins/dependence_checks.py`.
 - `webapp/README.md`: "The graph view", "Large circuits" and "JSON API".
 - [Static Parsing](Research/Static-Parsing): how the circuit is rebuilt without running the file.
