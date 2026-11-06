@@ -6,6 +6,7 @@
 ### Product Documentation
 
 - [Requirements](Product-Documentation/Requirements)
+- [Performance Optimizations](Product-Documentation/Performance-Optimizations)
 
 ### Research
 

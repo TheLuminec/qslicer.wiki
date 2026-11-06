@@ -81,7 +81,7 @@ NFR-04 replaces draft A's blanket ban on executing uploaded code, which contradi
 
 ## **Verification and validation requirements**
 
-Every requirement above gets a verification method and a recorded result before delivery (IEEE 1012). The biggest gap today is VV-03: the repo has no tests directory.
+Every requirement above gets a verification method and a recorded result before delivery (IEEE 1012). The repository now has a test suite (`tests/`: about 1,370 Python tests, with the JavaScript unit tests run under Node), including unit tests for every dependency rule and the slicer (VV-03). Tests that verify a requirement are tagged with it (`@pytest.mark.requirement("FR-05")`), which is the start of the traceability matrix (VV-02).
 
 | ID | Requirement |
 |----|-------------|

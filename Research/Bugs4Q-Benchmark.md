@@ -47,7 +47,7 @@ The programs are copied from commit `bb853b8` into `benchmarks/bugs4q/programs/`
 | Detected | a hit whose rule fires less often on the fixed program, so the fix is what silenced it |
 | Warnings on fixed programs | the fix resolved the bug, so most of these are false alarms |
 
-**What gets graded** is whatever is selected under **Lint** on the slicer page; the Benchmark page uses the same selection. Linters are registered in `webapp/linters.py`, so a new linter or add-on is benchmarked with no other change. Each selected linter gets its own row, the selection gets a combined row, and every recorded external run gets a row (the original LintQ's is in `benchmarks/bugs4q/external/lintq-codeql.json`; others can be imported from SARIF).
+**What gets graded** is whatever is selected under **Lint** on the slicer page; the Benchmark page uses the same selection. Linters are registered in `qslicer/lint/registry.py`, so a new linter or add-on is benchmarked with no other change. Each selected linter gets its own row, the selection gets a combined row, and every recorded external run gets a row (the original LintQ's is in `benchmarks/bugs4q/external/lintq-codeql.json`; others can be imported from SARIF).
 
 **The linters:**
 
@@ -58,17 +58,17 @@ The programs are copied from commit `bb853b8` into `benchmarks/bugs4q/programs/`
 | LintQ (`LQ01`-`LQ10`) | our reimplementation of LintQ's ten queries on the syntax tree |
 | LintQ (original, CodeQL) | LintQ's own CodeQL queries, where CodeQL is installed |
 
-The LintQ port gives exactly the original's 190 warnings on 239 test programs (LintQ's own tests, edge-case probes, our examples and all of Bugs4Q); `scripts/Linters/README.md` explains how.
+The LintQ port gives exactly the original's 190 warnings on 239 test programs (LintQ's own tests, edge-case probes, our examples and all of Bugs4Q); `qslicer/lint/lintq/README.md` explains how.
 
 ## Results
 
-Qiskit 2.6.0, all rules of the three built-in linters selected (`python benchmarks/run_benchmark.py --rules quick,dependence,lintq`), at commit `88aaa0c` on 2026-11-02. The static parser reads 48 of the 124 programs. Earlier results, under the rule codes in use at the time, are in [What we changed because of it](#what-we-changed-because-of-it).
+Qiskit 2.6.0, all rules of the three built-in linters selected (`python benchmarks/run_benchmark.py --rules quick,dependence,lintq`), at commit `93320e3` on 2026-11-05. The static parser reads 50 of the 124 programs (48 before it followed `if __name__ == "__main__":` blocks; see below). Earlier results, under the rule codes in use at the time, are in [What we changed because of it](#what-we-changed-because-of-it).
 
 | Tool | Detected (of 62) | Excluding rewrites | Hit | Programs warned | Warnings buggy / fixed | Warnings on a fault line |
 |---|---|---|---|---|---|---|
-| All rules combined | 15 | 9 | 29 | 53 | 190 / 164 | 31% |
+| All rules combined | 15 | 9 | 29 | 54 | 192 / 168 | 30% |
 | Quick checks | 11 | 6 | 21 | 48 | 140 / 126 | 30% |
-| Dependence checks | 4 | 3 | 7 | 15 | 29 / 18 | 41% |
+| Dependence checks | 4 | 3 | 7 | 16 | 31 / 22 | 39% |
 | LintQ (port) | 1 | 0 | 3 | 18 | 21 / 20 | 19% |
 | LintQ (original) | 1 | 0 | 3 | 18 | 21 / 20 | 19% |
 
@@ -96,7 +96,7 @@ What detected them. A bug can be detected by several rules, so the counts add up
 | QD07 idle qubit | 1 | Stack Exchange 9871, a rewrite |
 | LQ08 / LQ09 (LintQ) | 1 | Stack Exchange 9943, a rewrite |
 
-The dependence checks have the highest warning precision of the three linters (41% of their warnings on a fault line). They are the only rules that found logic bugs.
+The dependence checks have the highest warning precision of the three linters (39% of their warnings on a fault line). They are the only rules that found logic bugs.
 
 ## Why Bugs4Q is not what we need
 
@@ -131,10 +131,11 @@ Their effect, all rules of the three linters selected:
 | QuantumKatas LLM bugs, now | **47 of 104** | 81 / **4** | **96%** |
 | Bugs4Q, before QS012 | 13 of 62 | 154 / 144 | 28% |
 | Bugs4Q, with QS011-QS013 and QD04 | 13 of 62 | 182 / 156 | 30% |
-| Bugs4Q, now | 15 of 62 | 190 / 164 | 31% |
+| Bugs4Q, now | 15 of 62 | 192 / 168 | 30% |
 
 The 57 kata bugs still missed are mostly wrong-logic bugs (`AssertionError`: the wrong gate, a wrong control, a missing step) that no rule can see without knowing what the circuit is for. Bugs4Q's count does not move because its remaining bugs are in Qiskit itself or need execution, as described above; its extra warnings are the new rules reporting old APIs that many Bugs4Q fixes still use.
 * **`from qiskit import *`:** the static parser now treats a star-imported name it does not model (such as `transpile`) as an opaque value, as it already did for an explicit import, instead of failing. That took Bugs4Q coverage from 26 to 47 of 124 programs.
+* **Following `main()` (2026-11-05):** the static parser now reads `if __name__ == "__main__":` blocks and takes `argparse` defaults, as a run with no arguments would. That took coverage from 48 to 50 of 124 programs. The two new programs add dependence warnings (29 / 18 to 31 / 22) but no detections, so precision moved from 41% to 39% for the dependence checks and from 31% to 30% overall.
 * **Qiskit is frozen at 2.6.0**, pinned in `requirements.txt` with the Aer and QASM3-import versions it was tested with; a test fails if a different version is installed. Moving versions is a deliberate change (see the README's "Supported Qiskit version").
 
 ## Next steps
@@ -170,7 +171,7 @@ python benchmarks/run_benchmark.py --json report.json             # the full rep
 python benchmarks/run_benchmark.py --import-sarif results.sarif --tool mytool  # another tool
 ```
 
-The same runs from the **Benchmark** page of the web app, where each bug opens to show both programs with the fault lines highlighted and every warning inline, and links open either program in the slicer. Re-recording the original LintQ needs CodeQL: `python tests/lintq/record_reference.py` (see `scripts/Linters/README.md`).
+The same runs from the **Benchmark** page of the web app, where each bug opens to show both programs with the fault lines highlighted and every warning inline, and links open either program in the slicer. Re-recording the original LintQ needs CodeQL: `python tests/lintq/record_reference.py` (see `qslicer/lint/lintq/README.md`).
 
 ## Limitations
 
@@ -178,4 +179,4 @@ The same runs from the **Benchmark** page of the web app, where each bug opens t
 * **One snapshot:** Bugs4Q at `bb853b8`, Qiskit 2.6.0, LintQ at `481ca24` with CodeQL 2.11.2.
 * **Static reading of old code:** programs written for removed APIs are read as far as the static parser can; a real run on Qiskit 2.6.0 would fail on many of them.
 
-Related: the repository's `README.md` ("Linters and the Bugs4Q benchmark"), `benchmarks/bugs4q/README.md`, `scripts/Linters/README.md`.
+Related: the repository's `README.md` ("Linters and the Bugs4Q benchmark"), `benchmarks/bugs4q/README.md`, `qslicer/lint/lintq/README.md`.

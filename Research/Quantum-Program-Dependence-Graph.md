@@ -10,4 +10,4 @@ The QDG extends the classical Program Dependence Graph (PDG) with the [quantum-s
 
 ![quantum-dependence-graph](uploads/ddc3ea7f63d80afa7a7ea1f331b9f959/quantum-dependence-graph.png){width="50%"}
 
-The source paper (https://ieeexplore.ieee.org/document/11029533) calls this graph the Quantum Program Dependence Graph (QPDG). This project calls it the QDG, as in `scripts/qdg.py`.
+The source paper (https://ieeexplore.ieee.org/document/11029533) calls this graph the Quantum Program Dependence Graph (QPDG). This project calls it the QDG, as in `qslicer/qdg.py`.

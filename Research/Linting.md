@@ -2,7 +2,7 @@ This page describes the linters: what each one reads, how LintQ was brought in (
 
 > [!note] Summary:
 >
-> - **Four linters** are registered in `webapp/linters.py`. You pick their rules on the slicer page, the Lint page and the Benchmark page.
+> - **Four linters** are registered in `qslicer/lint/registry.py`. You pick their rules on the slicer page, the Lint page and the Benchmark page.
 > - **Quick checks** (`QS000`–`QS016`, on by default) report what Python or Qiskit would raise.
 > - **Dependence checks** (`QD01`–`QD03`, `QD05`–`QD10`, on by default) report quantum mistakes in the circuit the static parser rebuilds, and in its QDG.
 > - **LintQ** (`LQ01`–`LQ10`, off by default) is LintQ's ten queries rebuilt on the syntax tree. It gives exactly the original's warnings, line for line.
@@ -27,20 +27,22 @@ This page describes the linters: what each one reads, how LintQ was brought in (
 
 | Linter | Id | Codes | Reads | Where | Languages | Default |
 |---|---|---|---|---|---|---|
-| Quick checks | `quick` | `QS000`–`QS016` | The Python syntax tree, in one `ast.NodeVisitor` pass, with literal arguments only. QS005, QS012 and QS013 also look names up in the installed Qiskit. QS014 reads the static parse failure. | `webapp/lint.py` | Python | on |
-| Dependence checks | `dependence` | `QD01`–`QD03`, `QD05`–`QD10` | The IR the static parser rebuilds (loops unrolled, helpers followed) and its QDG | `webapp/linter_plugins/dependence_checks.py` | Python, OpenQASM | on |
-| LintQ | `lintq` | `LQ01`–`LQ10`, plus `LQ00` (program too large) | The syntax tree, through scopes, control-flow graphs, reaching definitions and API paths that mirror LintQ's CodeQL library | `scripts/Linters/lintq_port.py` (plugin `webapp/linter_plugins/lintq.py`) | Python | off |
-| LintQ (original, CodeQL) | `lintq-codeql` | LintQ's ids, mapped to `LQ` codes | The original CodeQL queries, read back from SARIF | `scripts/Linters/codeql_lintq.py` | Python, where configured | off |
+| Quick checks | `quick` | `QS000`–`QS016` | The Python syntax tree, in one `ast.NodeVisitor` pass, with literal arguments only. QS005, QS012 and QS013 also look names up in the installed Qiskit. QS014 reads the static parse failure. | `qslicer/lint/quick_checks.py` | Python | on |
+| Dependence checks | `dependence` | `QD01`–`QD03`, `QD05`–`QD10` | The IR the static parser rebuilds (loops unrolled, helpers followed) and its QDG | `qslicer/lint/plugins/dependence_checks.py` | Python, OpenQASM | on |
+| LintQ | `lintq` | `LQ01`–`LQ10`, plus `LQ00` (program too large) | The syntax tree, through scopes, control-flow graphs, reaching definitions and API paths that mirror LintQ's CodeQL library | `qslicer/lint/lintq/port.py` (plugin `qslicer/lint/plugins/lintq.py`) | Python | off |
+| LintQ (original, CodeQL) | `lintq-codeql` | LintQ's ids, mapped to `LQ` codes | The original CodeQL queries, read back from SARIF | `qslicer/lint/lintq/codeql.py` | Python, where configured | off |
 
 QD04 no longer exists. In the 2026-10-29 reorganisation it became QS014, "Qiskit rejects an operation".
 
 ## How a lint run works
 
 1. **Selecting rules.** A request selects rules by id: `quick/QS002`, or a bare linter id such as `dependence` for all of that linter's rules. `normalize_selection` drops unknown ids, so a selection saved in a browser survives a rule being removed. No selection means the default one: every rule of every linter that is on by default and available.
-2. **One shared context.** `linters.run` calls each selected linter that reads the language with one shared `LintContext`. The context parses the source with the static front end at most once, lazily, under a 5 s limit (`QSLICER_LINT_PARSE_LIMIT`). `program()` returns the IR. `failure()` returns the exception, which is where QS014 comes from.
+2. **One shared context.** `registry.run` calls each selected linter that reads the language with one shared `LintContext`. `program()` returns the IR, `failure()` the parse's exception (which is where QS014 comes from), and `qdg()` the QDG under the run's rule profile. Each is worked out at most once, lazily.
+   - **On the slicer page** the context is handed the page's own parse and QDG (`LintContext(parse=..., qdg=...)`). The linters therefore read exactly the circuit on screen, with the values the user picked and whichever of the file's circuits is selected, so their node numbers match the graph, and the file is interpreted and the QDG built only once per analysis.
+   - **Anywhere else** (the command line, the benchmark) the context parses the source itself with the static front end, under a 5 s limit (`QSLICER_LINT_PARSE_LIMIT`), and builds its own QDG.
 3. **Crashes.** A linter that raises reports one `<ID>-CRASH` error finding instead of failing the run.
 4. **Common output.** Every finding has one shape: `code`, `severity`, `line`, `column`, `message`, `hint`. Linters may add `nodes`, `lines` or `qubits`. `tag()` keeps only the selected codes and adds `tool` and `rule`, and the list is sorted by line.
-5. **Order on the slicer page.** The linters run before the main parse, so findings come back even when the parse fails. A QS000 syntax error ends the request there.
+5. **Order on the slicer page.** The linters run first and are what triggers the shared parse, so their findings come back even when the parse fails. A QS000 syntax error ends the request there.
 6. **Marking nodes.** After the QDG is built, `attach_lint_nodes` marks the graph nodes each finding is about:
    - If the finding names node indices and at least one of them comes from the finding's line, those are kept.
    - Otherwise it marks every node whose source span covers the finding's line or lines.
@@ -76,15 +78,17 @@ LintQ's `LintQ.qls` suite runs the six high-precision checks and `LintQ-all.qls`
 
 `tests/lintq/reference.json` records the original's 190 warnings (CodeQL 2.11.2, LintQ `481ca24`) on 239 programs: LintQ's own tests, edge-case probes, the examples and all of Bugs4Q. `tests/lintq/test_lintq_conformance.py` checks the port against it, file by file and line by line. The probes were written after the port matched, so they were not used to tune it. On Bugs4Q the port and the original score identically.
 
+A program added since the last recording is listed in `AWAITING_RECORDING` in that test until `tests/lintq/record_reference.py` is run again with CodeQL; the Shor example (`qslicer/examples/shors_algorithm.py`) is waiting there now. Recording it takes the CodeQL setup below; the test fails if a recorded program is still on the list.
+
 ## LintQ, original
 
-`scripts/Linters/codeql_lintq.py` runs LintQ exactly as its authors ship it when these settings are present:
+`qslicer/lint/lintq/codeql.py` runs LintQ exactly as its authors ship it when these settings are present:
 
 | Setting | What |
 |---|---|
 | `QSLICER_CODEQL` | The CodeQL CLI. LintQ was built for 2.11.x. |
 | `QSLICER_LINTQ` | A checkout of https://github.com/sola-st/LintQ containing `LintQ-all.qls`, after `codeql pack install qlint/codeql/src`. |
-| `QSLICER_CODEQL_PYTHON` | Optional. The Python that CodeQL's extractor runs under; it defaults to the current interpreter. CodeQL 2.11's extractor imports `imp`, which Python 3.12 removed. On 3.12 and later the adapter puts the shim in `scripts/Linters/codeql_support/` on the path. |
+| `QSLICER_CODEQL_PYTHON` | Optional. The Python that CodeQL's extractor runs under; it defaults to the current interpreter. CodeQL 2.11's extractor imports `imp`, which Python 3.12 removed. On 3.12 and later the adapter puts the shim in `qslicer/lint/lintq/codeql_support/` on the path. |
 
 The adapter drives the extractor itself rather than using CodeQL's autobuild:
 
@@ -106,14 +110,14 @@ The slicer keeps every instruction that could change the output. These checks re
 | QD03 | Constant measurement | warning | A qubit is measured before any gate has acted on it (a reset makes it untouched again). |
 | QD05 | Control never set | warning | A controlled gate's control qubit is provably still \|0⟩. |
 | QD06 | No measurement | warning | The circuit never measures anything, control-flow bodies included, and its state is not read another way (Statevector, Operator, an Estimator). |
-| QD07 | Idle qubit | info | A declared qubit is touched by no instruction (barriers and delays do not count). The graph marks the wire red. |
+| QD07 | Idle qubit | info | A declared qubit is touched by no instruction (barriers and delays do not count). The graph marks the wire red, and so does the overview strip under it. |
 | QD08 | Cancelling pair | info | A self-inverse gate is followed on its wires by the identical gate: same qubits in the same order, same parameters, neither conditioned. A barrier between them keeps them apart. |
 | QD09 | Condition never set | warning | A condition reads only bits that no earlier measurement or store wrote, so the branch is decided before the program runs. |
 | QD10 | Gate has no effect | warning | A non-diagonal gate acts on a qubit already in one of its eigenstates (`x` after `h`, `y` on \|+i⟩). |
 
 How some of them decide:
 
-- **QD01** uses the slicer directly. With *W* the instructions that write a classical bit (measurements, `store` copies, and `if_test` blocks whose body measures), the live set is the union of BS(*w*) over every *w* in *W*. The block case matters because a block lists only its condition bits, not what its body writes. Because the QDG over-approximates dependence, a gate outside the live set has no dependence path to any bit the program writes, so removing it cannot change the program's classical output. QD01 runs only on a circuit that measures at least once.
+- **QD01** uses the slicer directly. With *W* the instructions that write a classical bit (measurements, `store` copies, and `if_test` blocks whose body measures), the live set is the union of BS(*w*) over every *w* in *W*, computed as one backward walk from all of *W* at once (`_live_nodes`) rather than one slice per writer. The block case matters because a block lists only its condition bits, not what its body writes. Because the QDG over-approximates dependence, a gate outside the live set has no dependence path to any bit the program writes, so removing it cannot change the program's classical output. QD01 runs only on a circuit that measures at least once.
 - **QD05** follows the set of qubits provably still in \|0⟩. Diagonal gates, controlled-phase gates and measurements keep a qubit there, a reset returns it, and anything else, including an unknown or conditioned instruction, takes it out.
 - **QD10** follows each qubit's Pauli eigenstate (±X, ±Y, ±Z) through single-qubit Clifford gates.
 
@@ -134,14 +138,14 @@ On Bugs4Q (current run) the dependence checks detect four bugs:
 
 ## Adding a check
 
-- **A new linter** is a module in `webapp/linter_plugins/` that defines `LINTER` or `LINTERS`, or any importable module named in `QSLICER_LINTER_PLUGINS`.
+- **A new linter** is a module in `qslicer/lint/plugins/` that defines `LINTER` or `LINTERS`, or any importable module named in `QSLICER_LINTER_PLUGINS`.
   - Each is a `Linter` with an id, rules, a `run(context)` function, the languages it reads, a default flag, and optionally `available()` and `batch`.
   - It then appears in the Lint menu, the benchmark and the command line with no other change.
   - See `dependence_checks.py` for a complete one, and `lintq.py` for one that wraps an external tool.
 - **A dependence check** is a function in `dependence_checks.py`.
-  - It reads `program` (and the QDG if it needs one) and returns findings built with `_finding(..., nodes=[...])`.
+  - It reads `program` (and, if it needs one, the QDG from `context.qdg()`, which on the slicer page is the graph the page already built) and returns findings built with `_finding(..., nodes=[...])`.
   - Add its `Rule` to `RULES` and call it from `run`.
-- **A quick check** is an entry in `lint.RULES` and a checker called from `check_source`.
+- **A quick check** is an entry in `RULES` in `qslicer/lint/quick_checks.py` and a checker called from `check_source`.
 - **Every rule needs four more things:**
   - an entry in `webapp/rule_docs.py`: what it checks, its limits, an example and its fix. `tests/webapp/test_webapp_rule_docs.py` fails until the entry is there, and whenever the example stops firing;
   - one hit and one miss in `tests/benchmark/test_linters.py` or `tests/webapp/test_webapp_lint.py`;
