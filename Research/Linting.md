@@ -4,7 +4,7 @@ This page describes the linters: what each one reads, how LintQ was brought in (
 >
 > - **Four linters** are registered in `qslicer/lint/registry.py`. You pick their rules on the slicer page, the Lint page and the Benchmark page.
 > - **Quick checks** (`QS000`–`QS016`, on by default) report what Python or Qiskit would raise.
-> - **Dependence checks** (`QD01`–`QD03`, `QD05`–`QD10`, on by default) report quantum mistakes in the circuit the static parser rebuilds, and in its QDG.
+> - **Dependence checks** (`QD01`–`QD03`, `QD05`–`QD10`, on by default) report quantum mistakes in the circuit the static parser rebuilds, and in its dependence graph.
 > - **LintQ** (`LQ01`–`LQ10`, off by default) is LintQ's ten queries rebuilt on the syntax tree. It gives exactly the original's warnings, line for line.
 > - **LintQ (CodeQL)** runs the original queries, where CodeQL is installed.
 > - The dependence checks are where the slicer and the linter meet. A gate that no measurement's backward slice contains is reported, not pruned.
@@ -28,7 +28,7 @@ This page describes the linters: what each one reads, how LintQ was brought in (
 | Linter | Id | Codes | Reads | Where | Languages | Default |
 |---|---|---|---|---|---|---|
 | Quick checks | `quick` | `QS000`–`QS016` | The Python syntax tree, in one `ast.NodeVisitor` pass, with literal arguments only. QS005, QS012 and QS013 also look names up in the installed Qiskit. QS014 reads the static parse failure. | `qslicer/lint/quick_checks.py` | Python | on |
-| Dependence checks | `dependence` | `QD01`–`QD03`, `QD05`–`QD10` | The IR the static parser rebuilds (loops unrolled, helpers followed) and its QDG | `qslicer/lint/plugins/dependence_checks.py` | Python, OpenQASM | on |
+| Dependence checks | `dependence` | `QD01`–`QD03`, `QD05`–`QD10` | The IR the static parser rebuilds (loops unrolled, helpers followed) and its dependence graph | `qslicer/lint/plugins/dependence_checks.py` | Python, OpenQASM | on |
 | LintQ | `lintq` | `LQ01`–`LQ10`, plus `LQ00` (program too large) | The syntax tree, through scopes, control-flow graphs, reaching definitions and API paths that mirror LintQ's CodeQL library | `qslicer/lint/lintq/port.py` (plugin `qslicer/lint/plugins/lintq.py`) | Python | off |
 | LintQ (original, CodeQL) | `lintq-codeql` | LintQ's ids, mapped to `LQ` codes | The original CodeQL queries, read back from SARIF | `qslicer/lint/lintq/codeql.py` | Python, where configured | off |
 
@@ -37,13 +37,13 @@ QD04 no longer exists. In the 2026-10-29 reorganisation it became QS014, "Qiskit
 ## How a lint run works
 
 1. **Selecting rules.** A request selects rules by id: `quick/QS002`, or a bare linter id such as `dependence` for all of that linter's rules. `normalize_selection` drops unknown ids, so a selection saved in a browser survives a rule being removed. No selection means the default one: every rule of every linter that is on by default and available.
-2. **One shared context.** `registry.run` calls each selected linter that reads the language with one shared `LintContext`. `program()` returns the IR, `failure()` the parse's exception (which is where QS014 comes from), and `qdg()` the QDG under the run's rule profile. Each is worked out at most once, lazily.
-   - **On the slicer page** the context is handed the page's own parse and QDG (`LintContext(parse=..., qdg=...)`). The linters therefore read exactly the circuit on screen, with the values the user picked and whichever of the file's circuits is selected, so their node numbers match the graph, and the file is interpreted and the QDG built only once per analysis.
-   - **Anywhere else** (the command line, the benchmark) the context parses the source itself with the static front end, under a 5 s limit (`QSLICER_LINT_PARSE_LIMIT`), and builds its own QDG.
+2. **One shared context.** `registry.run` calls each selected linter that reads the language with one shared `LintContext`. `program()` returns the IR, `failure()` the parse's exception (which is where QS014 comes from), and `dependence_graph()` the dependence graph under the run's rule profile. Each is worked out at most once, lazily.
+   - **On the slicer page** the context is handed the page's own parse and dependence graph (`LintContext(parse=..., dependence_graph=...)`). The linters therefore read exactly the circuit on screen, with the values the user picked and whichever of the file's circuits is selected, so their node numbers match the graph, and the file is interpreted and the dependence graph built only once per analysis.
+   - **Anywhere else** (the command line, the benchmark) the context parses the source itself with the static front end, under a 5 s limit (`QSLICER_LINT_PARSE_LIMIT`), and builds its own dependence graph.
 3. **Crashes.** A linter that raises reports one `<ID>-CRASH` error finding instead of failing the run.
 4. **Common output.** Every finding has one shape: `code`, `severity`, `line`, `column`, `message`, `hint`. Linters may add `nodes`, `lines` or `qubits`. `tag()` keeps only the selected codes and adds `tool` and `rule`, and the list is sorted by line.
 5. **Order on the slicer page.** The linters run first and are what triggers the shared parse, so their findings come back even when the parse fails. A QS000 syntax error ends the request there.
-6. **Marking nodes.** After the QDG is built, `attach_lint_nodes` marks the graph nodes each finding is about:
+6. **Marking nodes.** After the dependence graph is built, `attach_lint_nodes` marks the graph nodes each finding is about:
    - If the finding names node indices and at least one of them comes from the finding's line, those are kept.
    - Otherwise it marks every node whose source span covers the finding's line or lines.
 
@@ -117,7 +117,7 @@ The slicer keeps every instruction that could change the output. These checks re
 
 How some of them decide:
 
-- **QD01** uses the slicer directly. With *W* the instructions that write a classical bit (measurements, `store` copies, and `if_test` blocks whose body measures), the live set is the union of BS(*w*) over every *w* in *W*, computed as one backward walk from all of *W* at once (`_live_nodes`) rather than one slice per writer. The block case matters because a block lists only its condition bits, not what its body writes. Because the QDG over-approximates dependence, a gate outside the live set has no dependence path to any bit the program writes, so removing it cannot change the program's classical output. QD01 runs only on a circuit that measures at least once.
+- **QD01** uses the slicer directly. With *W* the instructions that write a classical bit (measurements, `store` copies, and `if_test` blocks whose body measures), the live set is the union of BS(*w*) over every *w* in *W*, computed as one backward walk from all of *W* at once (`_live_nodes`) rather than one slice per writer. The block case matters because a block lists only its condition bits, not what its body writes. Because the dependence graph over-approximates dependence, a gate outside the live set has no dependence path to any bit the program writes, so removing it cannot change the program's classical output. QD01 runs only on a circuit that measures at least once.
 - **QD05** follows the set of qubits provably still in \|0⟩. Diagonal gates, controlled-phase gates and measurements keep a qubit there, a reset returns it, and anything else, including an unknown or conditioned instruction, takes it out.
 - **QD10** follows each qubit's Pauli eigenstate (±X, ±Y, ±Z) through single-qubit Clifford gates.
 
@@ -143,7 +143,7 @@ On Bugs4Q (current run) the dependence checks detect four bugs:
   - It then appears in the Lint menu, the benchmark and the command line with no other change.
   - See `dependence_checks.py` for a complete one, and `lintq.py` for one that wraps an external tool.
 - **A dependence check** is a function in `dependence_checks.py`.
-  - It reads `program` (and, if it needs one, the QDG from `context.qdg()`, which on the slicer page is the graph the page already built) and returns findings built with `_finding(..., nodes=[...])`.
+  - It reads `program` (and, if it needs one, the dependence graph from `context.dependence_graph()`, which on the slicer page is the graph the page already built) and returns findings built with `_finding(..., nodes=[...])`.
   - Add its `Rule` to `RULES` and call it from `run`.
 - **A quick check** is an entry in `RULES` in `qslicer/lint/quick_checks.py` and a checker called from `check_source`.
 - **Every rule needs four more things:**

@@ -36,7 +36,7 @@
 - Clearly documented in the GitLab wiki.
 - Clearly documented comments in code.
 - Does not violate scope guardrails.
-- Integrates with QDG pipeline.
+- Integrates with dependence graph pipeline.
 
 ### Peer Review
 

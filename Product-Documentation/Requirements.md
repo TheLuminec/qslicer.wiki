@@ -25,7 +25,7 @@ Add requirements (functional and technical), user stories, etc. Types of Require
 
 | ID | Requirement |
 |----|-------------|
-| FR-08 | The system shall build a QDG in which every instruction is a node and every edge carries a dependency type label. |
+| FR-08 | The system shall build a dependence graph in which every instruction is a node and every edge carries a dependency type label. |
 | FR-09 | The system shall support at least the qubit data, classical data, and measurement edge types. |
 | FR-10 | The user shall be able to enable or disable the entanglement and phase rules per analysis. |
 | FR-11 | The system shall implement classical control dependence. |
@@ -51,7 +51,7 @@ Add requirements (functional and technical), user stories, etc. Types of Require
 
 | ID | Requirement |
 |----|-------------|
-| FR-19 | After a successful analysis, the system shall return the results to the web interface and display the source alongside the QDG. |
+| FR-19 | After a successful analysis, the system shall return the results to the web interface and display the source alongside the dependence graph. |
 | FR-20 | The user shall be able to click a node and see its backward or forward slice highlighted in both the source and the graph. |
 | FR-21 | The slicer page shall display lint diagnostics, each with a line number and a hint. |
 | FR-22 | The user shall be able to export the slice or graph as an image or as JSON. |
@@ -72,7 +72,7 @@ NFR-04 replaces draft A's blanket ban on executing uploaded code, which contradi
 | NFR-05 | Public deployment: the public deployment shall not execute submitted Python unless the worker runs as a low-privilege user without network access. |
 | NFR-06 | Fault isolation: a parse or execution failure in one request shall not crash the server or affect other requests. |
 | NFR-07 | Integrity: submitted source shall reach the analysis unchanged. |
-| NFR-08 | Reproducibility: the same program and rule configuration shall always produce the same QDG and slices. |
+| NFR-08 | Reproducibility: the same program and rule configuration shall always produce the same dependence graph and slices. |
 | NFR-09 | Maintainability: the web interface, server-side processing, and static resources shall be separate components. Adding a new dependency type shall require only a new rule class, with no changes to the slicer. |
 | NFR-10 | Browser compatibility: the web interface shall work in current desktop browsers using standard HTML, CSS, and JavaScript. |
 | NFR-11 | Portability: the core analysis shall depend only on Python 3.10+, networkx, and qiskit. |

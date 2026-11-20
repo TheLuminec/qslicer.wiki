@@ -43,11 +43,11 @@ flowchart LR
     PI --> M["Circuit model<br/>StaticCircuit / StaticGate /<br/>StaticInstruction (+ location)"]
     QI --> M
     M -->|circuit_to_program| IR["QuantumProgram IR<br/>QuantumInstruction.location"]
-    IR --> G["QDG + slicer<br/>(unchanged)"]
+    IR --> G["Dependence graph + slicer<br/>(unchanged)"]
     IR --> W["Web payload<br/>node.line / node.source"]
 ```
 
-The circuit model is shared: both interpreters place `StaticInstruction`s onto a `StaticCircuit` through the same broadcasting helper. One function, `circuit_to_program`, turns the model into the IR. Nothing downstream of the IR changed: the QDG, the dependency rules and the slicer see the same `QuantumProgram` they always did, now with a `location` on each instruction.
+The circuit model is shared: both interpreters place `StaticInstruction`s onto a `StaticCircuit` through the same broadcasting helper. One function, `circuit_to_program`, turns the model into the IR. Nothing downstream of the IR changed: the dependence graph, the dependency rules and the slicer see the same `QuantumProgram` they always did, now with a `location` on each instruction.
 
 ## Static parsing of Qiskit
 
@@ -218,7 +218,7 @@ Parse errors and warnings use the same locations. `StaticParseError.lineno` beco
 
 | Check | Result |
 |---|---|
-| Static vs executing Qiskit parser, 36 programs (the 23 Qiskit examples in `qslicer/examples` and the 13 in `Attachments/Sample Code`) | 33 identical, instruction for instruction, and so are their QDG edges. `library_qft.py` has the same gates with commuting ones reordered; `grovers_algorithm_exception.py` differs because the executing parser picks the transpiled copy; `test.py` has no circuit, so both parsers report none. The largest, `shors_algorithm.py` (12,776 instructions), is identical |
+| Static vs executing Qiskit parser, 36 programs (the 23 Qiskit examples in `qslicer/examples` and the 13 in `Attachments/Sample Code`) | 33 identical, instruction for instruction, and so are their dependence graph edges. `library_qft.py` has the same gates with commuting ones reordered; `grovers_algorithm_exception.py` differs because the executing parser picks the transpiled copy; `test.py` has no circuit, so both parsers report none. The largest, `shors_algorithm.py` (12,776 instructions), is identical |
 | Same, examples only | 22 of 23 identical; the 23rd is `library_qft.py` |
 | Static OpenQASM vs `qiskit.qasm3` route | Identical on both `.qasm` examples, a mixed program covering modifiers, `if`/`else`, broadcasting and `gate` definitions, and run-time `while` and `for` loops. It also reads what `qiskit.qasm3` refuses (classical variables, subroutines, `switch`, OpenQASM 2). Three deliberate differences: `box` is placed as its contents, a controlled `gphase` is named `p`/`cp` rather than `ccircuit-N`, and `pow(k) @ g` is named `g_pow` rather than `unitary` |
 | Hostile inputs (dunder access, `eval`, runaway recursion, `9 ** 9 ** 9`, huge format widths, list doubling) | Every one refused cleanly with a line number |
@@ -232,7 +232,7 @@ Parse errors and warnings use the same locations. `StaticParseError.lineno` beco
 
 Static parsing makes programs *bigger*, by design. A loop or a helper called in a loop is unrolled into one IR node per gate per iteration, because that is what slicing needs to be exact. A 20-qubit layered ansatz written in 11 lines shows the effect:
 
-| Layers | IR instructions | QDG edges | Distinct source sites | Parse | Build QDG | One slice |
+| Layers | IR instructions | Graph edges | Distinct source sites | Parse | Build graph | One slice |
 |---|---|---|---|---|---|---|
 | 100 | 3,920 | 5,800 | 3 | 0.09 s | 0.02 s | 0.01 s |
 | 1,000 | 39,020 | 58,000 | 3 | 1.0 s | 0.24 s | 0.11 s |
@@ -258,7 +258,7 @@ A contiguous run of instructions (a **chunk**) therefore interacts with the rest
 - **consumers:** the chunk's instructions that read the *incoming* state (the first user for last-writer rules; possibly several for the entanglement/phase rules);
 - **exit state:** what the state is when the chunk ends (one of its own instructions, unchanged, or cleared).
 
-The flat QDG is exactly the union of each chunk's internal edges and the boundary edges obtained by feeding one chunk's exit state to the next chunk's consumers. So chunking under the current rule set is **lossless**, not a heuristic. Any new rule should be checked against this property before adoption.
+The flat dependence graph is exactly the union of each chunk's internal edges and the boundary edges obtained by feeding one chunk's exit state to the next chunk's consumers. So chunking under the current rule set is **lossless**, not a heuristic. Any new rule should be checked against this property before adoption.
 
 ### Step 1: choose chunks from the source structure
 
@@ -345,7 +345,7 @@ The same key supports **incremental re-analysis**: an edit that touches lines 6â
 | Milestone | Deliverable |
 |---|---|
 | 1 | Record loop-iteration boundaries in the interpreters, beside `via`. Add `chunks(program)` returning the chunk tree from locations |
-| 2 | Per-rule chunk summaries (`consumers`, `exit`, `transfer`), plus a property test that stitched summaries rebuild the flat QDG exactly |
+| 2 | Per-rule chunk summaries (`consumers`, `exit`, `transfer`), plus a property test that stitched summaries rebuild the flat dependence graph exactly |
 | 3 | Summary-level slicer with lazy expansion; property test that chunked slices equal flat slices |
 | 4 | Shape-keyed summary cache; measure on the 4,000-layer program |
 | 5 | Collapsed-chunk rendering and gutter folding in the web app |
@@ -356,6 +356,6 @@ The same key supports **incremental re-analysis**: an edit that touches lines 6â
 
 - S. Horwitz, T. Reps, D. Binkley, "Interprocedural slicing using dependence graphs," *ACM TOPLAS* 12(1), 1990: summary edges and the System Dependence Graph, the model for Step 2.
 - OpenQASM 3 language specification and reference parser (`openqasm3` package): source of the syntax tree and spans.
-- Related pages: [Quantum Dependence Graph (QDG)](Research/Quantum-Program-Dependence-Graph), [Quantum Slicing](Research/Quantum-Slicing), [Quantum Dependencies](Research/Quantum-Dependencies), [Quantum Syntax](Research/Quantum-Syntax).
+- Related pages: [Dependence Graph](Research/Dependence-Graph), [Quantum Slicing](Research/Quantum-Slicing), [Quantum Dependencies](Research/Quantum-Dependencies), [Quantum Syntax](Research/Quantum-Syntax).
 - Related pages: [Performance Optimizations](Product-Documentation/Performance-Optimizations) (large circuits in the web app).
 - Code: `qslicer/parsers/staticqiskitparser.py`, `qslicer/parsers/staticopenqasmparser.py`, `qslicer/ir/qinstruction.py` (`SourceLocation`), `webapp/analysis.py` (`_describe_location`, `_static_error_payload`, `parse_bindings`), `webapp/static/js/slicer.js` (source links, the value form and the Circuit picker).

@@ -5,7 +5,7 @@ This page records how the slicer was made responsive on large circuits: how the 
 > - **The benchmark is the Shor example** (`qslicer/examples/shors_algorithm.py`): 12,776 instructions on 13 qubits, 23,953 dependency edges, 11 circuits. Every number below is for its main circuit.
 > - **The lag was in the browser, not the slicer.** The graph rebuilt all 141,560 of its SVG elements on every click, slice, filter and drag; a node click blocked the page for about 2 s, while the server computed the slice in 20 to 40 ms.
 > - **The fix was to draw only what is in view** and to turn state changes into class changes. The page now holds about 350 graph elements, a click blocks for under 1 ms, and a slice shows 33 ms after the click. SVG, the layout, the PNG export and server-side slicing all stayed.
-> - **The server sends half as much, once.** Gate reference cards go once per response instead of once per node (11.3 MB to 5.8 MB, 280 KB gzipped), the linters share the analysis's QDG, and an identical request is answered from a cache.
+> - **The server sends half as much, once.** Gate reference cards go once per response instead of once per node (11.3 MB to 5.8 MB, 280 KB gzipped), the linters share the analysis's dependence graph, and an identical request is answered from a cache.
 > - **The desktop viewer (`qslicer viz`) was rewritten the same way:** only what is in view becomes matplotlib artists, labels are glyph outlines rather than `Text`, and a pan or hover redraws only the graph over a saved background. On Shor a pan step or hover takes about 25 ms, a click-to-slice about 50 to 70 ms. See [The desktop viewer](#the-desktop-viewer-qslicer-viz).
 > - **Still slow:** the first, cold analysis of a large file (about 2.2 s of static parsing for Shor). See [What is left](#what-is-left).
 
@@ -49,13 +49,13 @@ Measured before any change, on the developer laptop. Browser numbers are script 
 
 | Step | Cost | Cause |
 |---|---|---|
-| Analyze request, warm | 1.35 s, 11.3 MB | Linters about 1.0 s of it (a second QDG, ten overlapping slices in QD01); `_describe_nodes` 0.54 s, mostly `_format_param`; **10.1 MB of the response was `nodes`**, because each node carried a full copy of its gate's reference card |
+| Analyze request, warm | 1.35 s, 11.3 MB | Linters about 1.0 s of it (a second dependence graph, ten overlapping slices in QD01); `_describe_nodes` 0.54 s, mostly `_format_param`; **10.1 MB of the response was `nodes`**, because each node carried a full copy of its gate's reference card |
 | First render | 550 ms | `render()` built every node `<g>` (4 to 8 children each) and every edge `<path>` with its own `<title>` |
 | `fit()` | 1,686 ms | `getBoundingClientRect()` on the SVG forced a layout of all 141,560 elements |
 | Second render | 690 ms | `handleAnalysis` called `setData` and then `setActiveDeps`, which rendered everything again |
 | Instruction table | (not timed) | 12,776 rows built up front, three listeners each |
 | **Node click** | **~2.1 s blocked** | `endDrag` re-rendered (830 ms), then `setSlice` re-rendered (675 ms), then a forced layout (578 ms), then every table row was rewritten |
-| Slice on the server | 20 to 40 ms | Plain BFS over the cached QDG. Never the problem |
+| Slice on the server | 20 to 40 ms | Plain BFS over the cached dependence graph. Never the problem |
 | Pan step | ~30 ms + repaint | One transform on the root, but the browser repaints all 141,560 elements, about 38,000 of them `<text>` |
 | Drag a node | ~150 ms per mouse move | `_renderEdges()` rebuilt all 23,953 edges on every `pointermove` |
 | Switching circuits | ~5 s | A new request, then tearing down and rebuilding all of the above |
@@ -141,14 +141,14 @@ Done by a subagent working in parallel on the server files only, then reviewed a
 | Change | Where | Effect |
 |---|---|---|
 | Gate reference cards once per response: top-level `gates` `{name: card}`, nodes keep `name` and `category` | `webapp/analysis.py` (`_describe_gates`) | 11.3 MB to 5.8 MB raw. `graph.js` reads `data.gates[node.name]`, with `node.gate` as a fallback |
-| One QDG per analysis | `LintContext(qdg=...)` in `qslicer/lint/registry.py`; `qdg_once()` in `analysis.py` | The dependence linter used to build its own. Without a provider (CLI, benchmark) a context still builds and memoizes one |
+| One dependence graph per analysis | `LintContext(dependence_graph=...)` in `qslicer/lint/registry.py`; `graph_once()` in `analysis.py` | The dependence linter used to build its own. Without a provider (CLI, benchmark) a context still builds and memoizes one |
 | QD01 in one walk | `_live_nodes` in `qslicer/lint/plugins/dependence_checks.py` | One backward walk from all classical-bit writers, instead of one slice per writer. Same live set, checked on every example |
 | Parameter formatting memoized | `_format_number` (`lru_cache`) in `analysis.py` | `_describe_nodes` 0.48 s to 0.125 s; output byte-identical, checked on 900+ values |
-| Response cache | `response_key`, `cached_response`, `store_response` in `analysis.py`; `/api/analyze` in `webapp/app.py` | An identical request is answered in under 1 ms with the same body and token. A stored response lives inside its token's `_CACHE` entry, so it can never outlive the QDG its token slices; 64 MB cap. Header `X-Analysis-Cache: hit\|miss` |
+| Response cache | `response_key`, `cached_response`, `store_response` in `analysis.py`; `/api/analyze` in `webapp/app.py` | An identical request is answered in under 1 ms with the same body and token. A stored response lives inside its token's `_CACHE` entry, so it can never outlive the dependence graph its token slices; 64 MB cap. Header `X-Analysis-Cache: hit\|miss` |
 | gzip | `webapp/app.py` | JSON API responses of 4 KB or more are gzipped (level 5) for clients that accept it; `/api/analyze` stores the gzipped body with the response, so a hit never recompresses. The nginx config in `deploy/` does not gzip JSON, so this matters on the deployed site |
-| Parse shared with the linters | `LintContext(parse=...)` | Already true for Python; the `qasm-static` route now shares its parse and QDG too |
+| Parse shared with the linters | `LintContext(parse=...)` | Already true for Python; the `qasm-static` route now shares its parse and dependence graph too |
 
-A warm miss for Shor now splits roughly as: QDG 0.22 s, quick checks 0.17 s, other dependence checks 0.19 s, node descriptions 0.125 s, edge descriptions 0.08 s, JSON encoding 0.065 s, gzip 0.04 s.
+A warm miss for Shor now splits roughly as: Dependence graph 0.22 s, quick checks 0.17 s, other dependence checks 0.19 s, node descriptions 0.125 s, edge descriptions 0.08 s, JSON encoding 0.065 s, gzip 0.04 s.
 
 ## The desktop viewer (qslicer viz)
 
@@ -182,7 +182,7 @@ Agg canvas, time for the action and its redraw:
 | Pan at the zoom limit | 177 ms | 27 ms |
 | Switch circuit (kept / first time) | | 50 to 65 ms / 120 ms |
 
-In a real TkAgg window (driven with synthetic events) the Tk blit adds about 20 ms: click to slice 65 to 70 ms, drag and scroll steps 23 to 45 ms, and the markers arrived 1.5 to 1.8 s after the window opened. Opening Shor takes about 1.6 s of parsing plus 0.2 s for the QDG before the window shows.
+In a real TkAgg window (driven with synthetic events) the Tk blit adds about 20 ms: click to slice 65 to 70 ms, drag and scroll steps 23 to 45 ms, and the markers arrived 1.5 to 1.8 s after the window opened. Opening Shor takes about 1.6 s of parsing plus 0.2 s for the dependence graph before the window shows.
 
 ### Traps
 
@@ -266,8 +266,8 @@ Things that cost time during this work, for the next session to skip:
 | Test | Guards |
 |---|---|
 | `tests/js/graph_swatches.test.js` | The culling geometry (`drawWindow`, `contains`, `overlaps`), `prepareEdges` ranks and classical bits, layout and routing helpers |
-| `tests/webapp/test_webapp_response.py` | One `QDG.__init__` per analysis (Python and OpenQASM), linter findings equal to a standalone run, the response cache (same bytes, a token that still slices, nothing outliving its token, byte cap), gzip negotiation |
-| `tests/benchmark/test_linters.py` | `LintContext.qdg()`, and that the one-walk QD01 equals the old one-slice-per-writer result on every example |
+| `tests/webapp/test_webapp_response.py` | One `DependenceGraph.__init__` per analysis (Python and OpenQASM), linter findings equal to a standalone run, the response cache (same bytes, a token that still slices, nothing outliving its token, byte cap), gzip negotiation |
+| `tests/benchmark/test_linters.py` | `LintContext.dependence_graph()`, and that the one-walk QD01 equals the old one-slice-per-writer result on every example |
 | `tests/webapp/test_webapp_analysis.py` | Node shape without `gate`, `gates` covering every node name, `_format_param` identical to the old implementation |
 | `tests/webapp/test_webapp_examples.py` | The Shor example's size, edges and circuits. The slice sweep slices from every node only up to 400 nodes and samples an even spread beyond, otherwise Shor alone would take minutes |
 | `tests/core/test_static_parser.py` | The Shor example's static rebuild matches executed Qiskit instruction for instruction |
@@ -280,8 +280,8 @@ None of these measure speed. A slowdown would show up only in use, or by repeati
 - **Cold static parse:** about 2.2 s of a cold Shor analysis is the Python interpreter in `staticqiskitparser.py` rebuilding the circuit (with every sub-circuit). It was outside this work. Profiling `_Interpreter` is the next step; the [chunking proposal](Research/Static-Parsing#proposal-chunking-large-programs) is the larger idea.
 - **Payload shape:** 5.8 MB raw is still mostly `nodes` and `edges` as objects. Edges as arrays, or dropping fields that repeat (`line` duplicates `source.line`), would shrink it further but changes what the JavaScript reads.
 - **The first switch back after a page load** misses the tab's cache once (see above).
-- **The `qasm` route** (`qiskit.qasm3`, API only) still builds two QDGs, because its linters read a different parse.
-- **`docs/pipeline-note/fig1_system.py`** still says the dependence checks build their own QDG; it is a generated figure and was not regenerated.
+- **The `qasm` route** (`qiskit.qasm3`, API only) still builds two dependence graphs, because its linters read a different parse.
+- **`docs/pipeline-note/fig1_system.py`** still says the dependence checks build their own dependence graph; it is a generated figure and was not regenerated.
 - **If circuits grow another order of magnitude:** the linear scans in `_cull` and the per-node loop in the overview are the first things to replace (a sorted index by x; drawing the overview incrementally).
 
 ## References

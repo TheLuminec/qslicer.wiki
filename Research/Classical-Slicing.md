@@ -371,9 +371,9 @@ Measure(q1)
 
 ---
 
-# Quantum Dependency Graph
+# Dependence Graph for Quantum Programs
 
-For slicing, a tool builds a **Quantum Dependency Graph**.
+For slicing, a tool builds a **dependence graph** of the quantum program.
 
 ### Nodes Represent
 

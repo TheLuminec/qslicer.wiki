@@ -17,7 +17,7 @@ To provide a foundation for understanding relevance in deterministic systems, by
 #### Quantitative
 
 * A working slicer capable of processing at least 5 OpenQASM or Qiskit benchmark programs.
-* Successful extraction of QDG with typed dependency edges.
+* Successful extraction of dependence graph with typed dependency edges.
 * Demonstrated slice size reduction.
 
 #### Qualitative
