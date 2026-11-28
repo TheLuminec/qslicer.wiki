@@ -1,3 +1,5 @@
+- [Home](Home)
+
 ### Project Documentation
 
 - [Charter](Project-Documentation/Charter)
@@ -6,6 +8,7 @@
 ### Product Documentation
 
 - [Requirements](Product-Documentation/Requirements)
+- [Product Designs](Product-Documentation/Product-Designs)
 - [Performance Optimizations](Product-Documentation/Performance-Optimizations)
 
 ### Research
@@ -21,6 +24,7 @@
 - [Classical Slicing](Research/Classical-Slicing)
   - [Classical Dependencies](Research/Classical-Slicing/Classical-Dependencies)
 - [Quantum Slicing](Research/Quantum-Slicing)
+  - [State Insights](Research/Quantum-Slicing/State-Insights)
 - [Quantum Dependencies](Research/Quantum-Dependencies)
   - [Qubit Data Dependence](Research/Quantum-Dependencies/Qubit-Data-Dependence)
   - [Entanglement Dependence](Research/Quantum-Dependencies/Entanglement-Dependence)

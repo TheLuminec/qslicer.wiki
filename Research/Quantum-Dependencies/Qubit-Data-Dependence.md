@@ -15,4 +15,11 @@ The second H gate produces a different outcome depending on whether Z was applie
 Qubit data dependence must be traced to avoid incorrectly removing gates from a slice. A gate that looks irrelevant in isolation may still be essential to the final result.
 
 ## Implementation for Quantum Slicing
-#TODO
+`DataQubitRule` in `qslicer/dependencies/rules.py` adds a `DATA_QUBIT` edge from the instruction that may last have acted on a qubit to the next instruction that acts on it. It does not look at what a gate does, so the `z` in the example is kept no matter what follows it. That is the safe choice, since a gate that changes only phase still matters after interference.
+
+- **Every qubit of a gate is used and written,** controls included, because a controlled gate can change its controls through entanglement or kickback.
+- **Through entanglement,** the rule follows gates rather than qubits: once a `cx` joins two wires, everything after it on either wire depends on it, so the full history of both qubits ends up in the slice.
+- **Barriers and delays** are skipped, and an unconditional **reset** cuts the wire.
+- **Inside branches,** both sides of an `if_test` may be the last writer, so both reach what comes after.
+
+It is on by default, and following it alone gives most of a slice: on the programs in our evaluation, a measurement's backward slice keeps a median of 54% of the program with qubit data alone, against 57% with all four default kinds.

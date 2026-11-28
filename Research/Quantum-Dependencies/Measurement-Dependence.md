@@ -18,4 +18,8 @@ The X gate is measurement-dependent on the `measure` statement. Slicing out the 
 Post-measurement operations must include the measurement in their slice - otherwise control flow is severed.
 
 ## Implementation for Quantum Slicing
-#TODO
+`MeasurementRule` in `qslicer/dependencies/rules.py` adds a `MEASUREMENT` edge from a measurement to every later instruction whose condition reads the bit it wrote, as long as the measurement may still be the last one into that bit. With branches, both sides of an `if_test` can reach past it, so a condition can depend on more than one measurement. It is on by default.
+
+In the example, the `if` becomes a predicate node that reads `creg[0]`, and `qc.x(1)` is a separate node inside it. So the slice from `qc.x(1)` reaches the measurement in two steps: a [control dependence](Research/Classical-Slicing/Classical-Dependencies) edge to the predicate, then the measurement edge.
+
+The dependence checks use the same idea in reverse: QD02 reports a measurement whose bit is overwritten before anything reads it, and QD09 a condition that reads bits nothing measured. See [Linting](Research/Linting).

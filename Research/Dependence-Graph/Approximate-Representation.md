@@ -1,3 +1,7 @@
+> [!note] Status (November 2026):
+>
+> This is the original proposal for tracking entanglement during slicing. It was not built as written. Two of its assumptions turned out to be wrong: a qubit in a basis state can still join an entangled group (qubit 1 of a Bell pair is \|0⟩ when the `cx` runs), and undoing every operation only returns a qubit to a basis state when nothing entangling happened in between. The tool instead follows each qubit's state gate by gate and keeps "may be correlated" groups, shown as hints beside a slice. See [State Insights](Research/Quantum-Slicing/State-Insights).
+
 In order to accurately track [entanglement](Research/Entanglement) relationships, an internal representation of the program's quantum state must be made. This is no simple task, so this prototype will use an approximation to track entanglement during slicing. This requires making naive assumptions that won't always be correct, but should hold for most basic quantum programs.
 
 ## Entanglement Object
@@ -52,7 +56,7 @@ If an entanglement operation is called and involves qubits not already in the sa
 
 An entanglement will only be uncomputed when its list of computed operations is empty (meaning any operations performed have been uncomputed in order, as only the most recent operation can ever be removed from a stack) and the origin operation is called. We will need to create an exception for adding operations to the entanglement list specifically when using a cx gate with a qubit in the |-⟩ state as the target. This may be detected by observing a qubit with the operations x followed by h applied.
 
-At the end of the program, if any operations left in stacks which contain the measured qubit (active or inactive) will count as a [quantum data dependency](Research/Quantum-Dependencies/Quantum-Data-Dependency). The specific entanglement should be labeled in the graph, though entanglement itself is not a dependency. Any entanglements that remain active at the end of the program will have their origin operation labeled as an [entanglement dependency](Research/Quantum-Dependencies/Entanglement-Dependency).
+At the end of the program, if any operations left in stacks which contain the measured qubit (active or inactive) will count as a [quantum data dependency](Research/Quantum-Dependencies/Qubit-Data-Dependence). The specific entanglement should be labeled in the graph, though entanglement itself is not a dependency. Any entanglements that remain active at the end of the program will have their origin operation labeled as an [entanglement dependency](Research/Quantum-Dependencies/Entanglement-Dependence).
 
 Every multi-qubit operation is handled as follows:
 

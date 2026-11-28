@@ -8,6 +8,7 @@ This page records how the slicer was made responsive on large circuits: how the 
 > - **The server sends half as much, once.** Gate reference cards go once per response instead of once per node (11.3 MB to 5.8 MB, 280 KB gzipped), the linters share the analysis's dependence graph, and an identical request is answered from a cache.
 > - **The desktop viewer (`qslicer viz`) was rewritten the same way:** only what is in view becomes matplotlib artists, labels are glyph outlines rather than `Text`, and a pan or hover redraws only the graph over a saved background. On Shor a pan step or hover takes about 25 ms, a click-to-slice about 50 to 70 ms. See [The desktop viewer](#the-desktop-viewer-qslicer-viz).
 > - **Still slow:** the first, cold analysis of a large file (about 2.2 s of static parsing for Shor). See [What is left](#what-is-left).
+> - **The numbers on this page are from early November.** Since `if_test` bodies became their own nodes, Shor rebuilds to 12,821 instructions and 22,444 edges. The tool paper measured about 2 s to parse and build the graph and 8 ms for one slice (Intel Xeon W-2140B, 32 GB). The page has not been re-measured as a whole.
 
 ---
 
@@ -281,7 +282,6 @@ None of these measure speed. A slowdown would show up only in use, or by repeati
 - **Payload shape:** 5.8 MB raw is still mostly `nodes` and `edges` as objects. Edges as arrays, or dropping fields that repeat (`line` duplicates `source.line`), would shrink it further but changes what the JavaScript reads.
 - **The first switch back after a page load** misses the tab's cache once (see above).
 - **The `qasm` route** (`qiskit.qasm3`, API only) still builds two dependence graphs, because its linters read a different parse.
-- **`docs/pipeline-note/fig1_system.py`** still says the dependence checks build their own dependence graph; it is a generated figure and was not regenerated.
 - **If circuits grow another order of magnitude:** the linear scans in `_cull` and the per-node loop in the overview are the first things to replace (a sorted index by x; drawing the overview incrementally).
 
 ## References

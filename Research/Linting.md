@@ -3,12 +3,12 @@ This page describes the linters: what each one reads, how LintQ was brought in (
 > [!note] Summary:
 >
 > - **Four linters** are registered in `qslicer/lint/registry.py`. You pick their rules on the slicer page, the Lint page and the Benchmark page.
-> - **Quick checks** (`QS000`–`QS016`, on by default) report what Python or Qiskit would raise.
-> - **Dependence checks** (`QD01`–`QD03`, `QD05`–`QD10`, on by default) report quantum mistakes in the circuit the static parser rebuilds, and in its dependence graph.
+> - **Quick checks** (`QS000`–`QS017`, 18 rules, on by default) report what Python or Qiskit would raise.
+> - **Dependence checks** (`QD01`–`QD03`, `QD05`–`QD12`, 11 rules, on by default) report quantum mistakes in the circuit the static parser rebuilds, and in its dependence graph. They are the only checks that run on OpenQASM.
 > - **LintQ** (`LQ01`–`LQ10`, off by default) is LintQ's ten queries rebuilt on the syntax tree. It gives exactly the original's warnings, line for line.
 > - **LintQ (CodeQL)** runs the original queries, where CodeQL is installed.
 > - The dependence checks are where the slicer and the linter meet. A gate that no measurement's backward slice contains is reported, not pruned.
-> - On Bugs4Q the dependence checks detect 4 of the 62 bugs. LintQ catches none of those four. Results are on [Bugs4Q Benchmark](Research/Bugs4Q-Benchmark).
+> - On Bugs4Q the default rules detect 20 of the 62 bugs: the quick checks 12 and the dependence checks 8. The dependence checks fire far less often (55 warnings against 145) and are the most precise, with 45% of their warnings on a fault line. The original LintQ detects 1. Results are on [Bugs4Q Benchmark](Research/Bugs4Q-Benchmark).
 
 ---
 
@@ -16,10 +16,11 @@ This page describes the linters: what each one reads, how LintQ was brought in (
 
 1. [The four linters](#the-four-linters)
 2. [How a lint run works](#how-a-lint-run-works)
-3. [LintQ, ported](#lintq-ported)
-4. [LintQ, original](#lintq-original)
-5. [Dependence checks](#dependence-checks)
-6. [Adding a check](#adding-a-check)
+3. [Quick checks](#quick-checks)
+4. [LintQ, ported](#lintq-ported)
+5. [LintQ, original](#lintq-original)
+6. [Dependence checks](#dependence-checks)
+7. [Adding a check](#adding-a-check)
 
 ---
 
@@ -27,8 +28,8 @@ This page describes the linters: what each one reads, how LintQ was brought in (
 
 | Linter | Id | Codes | Reads | Where | Languages | Default |
 |---|---|---|---|---|---|---|
-| Quick checks | `quick` | `QS000`–`QS016` | The Python syntax tree, in one `ast.NodeVisitor` pass, with literal arguments only. QS005, QS012 and QS013 also look names up in the installed Qiskit. QS014 reads the static parse failure. | `qslicer/lint/quick_checks.py` | Python | on |
-| Dependence checks | `dependence` | `QD01`–`QD03`, `QD05`–`QD10` | The IR the static parser rebuilds (loops unrolled, helpers followed) and its dependence graph | `qslicer/lint/plugins/dependence_checks.py` | Python, OpenQASM | on |
+| Quick checks | `quick` | `QS000`–`QS017` | The Python syntax tree, in one `ast.NodeVisitor` pass, with literal arguments only. QS005, QS012 and QS013 also look names up in the installed Qiskit. QS014 reads the static parse failure. | `qslicer/lint/quick_checks.py` | Python | on |
+| Dependence checks | `dependence` | `QD01`–`QD03`, `QD05`–`QD12` | The IR the static parser rebuilds (loops unrolled, helpers followed) and its dependence graph | `qslicer/lint/plugins/dependence_checks.py` | Python, OpenQASM | on |
 | LintQ | `lintq` | `LQ01`–`LQ10`, plus `LQ00` (program too large) | The syntax tree, through scopes, control-flow graphs, reaching definitions and API paths that mirror LintQ's CodeQL library | `qslicer/lint/lintq/port.py` (plugin `qslicer/lint/plugins/lintq.py`) | Python | off |
 | LintQ (original, CodeQL) | `lintq-codeql` | LintQ's ids, mapped to `LQ` codes | The original CodeQL queries, read back from SARIF | `qslicer/lint/lintq/codeql.py` | Python, where configured | off |
 
@@ -48,6 +49,31 @@ QD04 no longer exists. In the 2026-10-29 reorganisation it became QS014, "Qiskit
    - Otherwise it marks every node whose source span covers the finding's line or lines.
 
    This is how a finding inside a loop marks every unrolled iteration.
+
+## Quick checks
+
+These report what Python or Qiskit would reject when the program runs. Most read only literal arguments in the syntax tree. QS005, QS012 and QS013 look names up in the installed Qiskit (importing Qiskit's own modules, never the checked file), and QS014 reports what Qiskit raises while the static parser rebuilds the circuit. OpenQASM gets none of them; a `.qasm` analysis with quick checks selected gets one `QS100` note saying they were skipped.
+
+| Code | Check | Severity | Reported when |
+|---|---|---|---|
+| QS000 | Python syntax error | error | The file does not parse as Python. Ends the request on the slicer page |
+| QS001 | No circuit | error | No `QuantumCircuit` is built or loaded anywhere, and no function takes one |
+| QS002 | Qubit index out of range | error | A literal qubit index is outside the declared qubits |
+| QS003 | Repeated qubit | error | A multi-qubit gate names the same qubit twice |
+| QS004 | Classical bit out of range | error | `measure()` writes, or `qc.clbits[i]` reads, a bit the circuit does not declare (`QuantumCircuit(n)` declares none) |
+| QS005 | Deprecated Qiskit API | warning | Something the installed Qiskit marks deprecated (`QFT`, `TwoLocal`, `mcx(mode=...)`) |
+| QS006 | Result discarded | warning | A call that returns a new circuit (`qc.inverse()`, `assign_parameters`, `transpile`, ...) used as a statement on its own |
+| QS007 | Unpacked list in a fixed-size gate | warning | `ccx(*controls, target)` and the like: another list length fails, or for `ccx` silently becomes `ctrl_state` |
+| QS008 | `c_if()` removed | error | `c_if()`, removed in Qiskit 2.0 |
+| QS009 | `execute()` removed | warning | `execute()`, removed from Qiskit |
+| QS010 | Simulator result never saved | error | `get_statevector()` (or unitary, density matrix) on an Aer run with no matching `save_*` |
+| QS011 | Removed Qiskit API | error | A method, name or module older Qiskit had and 2.6.0 does not (`u1`, `cnot`, `iden`, `Aer`, ...), with its replacement |
+| QS012 | Unknown Qiskit name | error | An import of a name Qiskit does not have (`CNOT` from `qiskit.circuit.library`; the class is `CXGate`) |
+| QS013 | Unknown Qiskit method or argument | error | A circuit method, attribute or keyword the installed Qiskit lacks (`control_state=` for `ctrl_state=`) |
+| QS014 | Qiskit rejects an operation | error | Rebuilding the circuit hits an error Qiskit raises: index out of range, the same qubit twice, the wrong number of arguments. Was QD04 |
+| QS015 | Classical bit assumed on a given circuit | warning | A function measures into a bit of a circuit it is given without checking the circuit has classical bits |
+| QS016 | Counts from a circuit that never measures | warning | A function runs a circuit and reads `get_counts()`, but nothing measures it |
+| QS017 | Circuit changed after it was run | warning | A gate, measurement, `append` or `compose` on a circuit after the last time it was run, and it is not run again |
 
 ## LintQ, ported
 
@@ -105,15 +131,17 @@ The slicer keeps every instruction that could change the output. These checks re
 
 | Code | Check | Severity | Reported when |
 |---|---|---|---|
-| QD01 | Dead gate | warning | No measurement's backward slice contains the gate. Barriers, delays, snapshots and measurements are never reported. |
+| QD01 | Dead gate | warning | No measurement's backward slice contains the gate. Barriers, delays, snapshots and measurements are never reported. Since a reset cuts its wire, a gate that only feeds a reset is reported too. A dead `if_test` block is reported once. |
 | QD02 | Measurement overwritten | warning | A measurement's bit is overwritten by a later measurement before any condition reads it. |
 | QD03 | Constant measurement | warning | A qubit is measured before any gate has acted on it (a reset makes it untouched again). |
 | QD05 | Control never set | warning | A controlled gate's control qubit is provably still \|0⟩. |
-| QD06 | No measurement | warning | The circuit never measures anything, control-flow bodies included, and its state is not read another way (Statevector, Operator, an Estimator). |
+| QD06 | No measurement | warning | The circuit never measures anything, control-flow bodies included, and its state is not read another way (Statevector, Operator, an Estimator). Reported where the counts are read when the program samples it, otherwise at the circuit. |
 | QD07 | Idle qubit | info | A declared qubit is touched by no instruction (barriers and delays do not count). The graph marks the wire red, and so does the overview strip under it. |
 | QD08 | Cancelling pair | info | A self-inverse gate is followed on its wires by the identical gate: same qubits in the same order, same parameters, neither conditioned. A barrier between them keeps them apart. |
 | QD09 | Condition never set | warning | A condition reads only bits that no earlier measurement or store wrote, so the branch is decided before the program runs. |
 | QD10 | Gate has no effect | warning | A non-diagonal gate acts on a qubit already in one of its eigenstates (`x` after `h`, `y` on \|+i⟩). |
+| QD11 | State read from a circuit that measures | error | A circuit measures (or resets) and is then given to something that reads its quantum state: `Statevector(qc)` and `Operator(qc)` raise an error, and a statevector simulator returns the collapsed state (a warning then). |
+| QD12 | Classical bits never written | warning | A circuit that measures declares classical bits that no measurement writes and no condition reads. A warning when `measure_all()` added bits of its own instead, information otherwise. |
 
 How some of them decide:
 
@@ -127,9 +155,9 @@ Three rules guard against generic code meeting one particular input:
 - **Same call chain.** QD08 and QD10 require both gates to come from the same call chain (the location's `via`). A helper applied twice, or a gate that cancels one the caller placed, is only wrong for that one input.
 - **Functions that receive a circuit.** QD03, QD05 and QD08 do not judge gates on a circuit that a function receives as a parameter. An oracle or adder is written for any input, and the rebuilt circuit shows only one.
 
-Findings name the node indices they are about. Findings with the same code and line merge into one, with a count, so a loop is reported once and marks every iteration. A QD05 warning does not remove the gate from a slice, because a fault upstream could change the control.
+Findings name the node indices they are about. Findings with the same code and line merge into one, with a count and the qubits of every instance, so a loop is reported once and marks every iteration. A QD05 warning does not remove the gate from a slice, because a fault upstream could change the control.
 
-On Bugs4Q (current run) the dependence checks detect four bugs:
+In the 2026-11-05 Bugs4Q run, before QD11 and QD12 and the reset change, the dependence checks detected these four bugs (the tool paper's later run counts 8):
 
 - **QD01:** Stack Exchange 5959, a Grover program with gates on ancillas no measured bit depends on.
 - **QD02:** Stack Exchange 6692, where both measurements write one classical bit.
@@ -138,7 +166,7 @@ On Bugs4Q (current run) the dependence checks detect four bugs:
 
 ## Adding a check
 
-- **A new linter** is a module in `qslicer/lint/plugins/` that defines `LINTER` or `LINTERS`, or any importable module named in `QSLICER_LINTER_PLUGINS`.
+- **A new linter** is a module in `qslicer/lint/plugins/` that defines `LINTER` or `LINTERS`, an installed package that declares it under the `qslicer.linters` entry point group, or any importable module named in `QSLICER_LINTER_PLUGINS`.
   - Each is a `Linter` with an id, rules, a `run(context)` function, the languages it reads, a default flag, and optionally `available()` and `batch`.
   - It then appears in the Lint menu, the benchmark and the command line with no other change.
   - See `dependence_checks.py` for a complete one, and `lintq.py` for one that wraps an external tool.
@@ -149,7 +177,6 @@ On Bugs4Q (current run) the dependence checks detect four bugs:
 - **Every rule needs four more things:**
   - an entry in `webapp/rule_docs.py`: what it checks, its limits, an example and its fix. `tests/webapp/test_webapp_rule_docs.py` fails until the entry is there, and whenever the example stops firing;
   - one hit and one miss in `tests/benchmark/test_linters.py` or `tests/webapp/test_webapp_lint.py`;
-  - an entry in the `READS` table of `docs/pipeline-note/build.py`, or the pipeline note will not build;
   - a benchmark run (`python benchmarks/run_benchmark.py --rules ...`), which shows what it does to detection and to warnings on fixed programs.
 - **A change to the LintQ port** must keep `tests/lintq/test_lintq_conformance.py` passing.
 

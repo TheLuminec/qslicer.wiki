@@ -2,30 +2,78 @@
 >
 > Provide product designs the the various attributes of a product.  Designs are a quick and easy way to present a great deal of information about a product.  The process of creating the diagram is most helpful to a team because the team worked together to develop it.
 
-In the agile methodology, designs take shape progressively. Some early modeling or design, however, usually must be done to establish a foundation for all remaining work. Follow software engineering principles and practices to avoid rework or refactoring.
+This page shows how QSlicer is put together: the pipeline a program goes through, the components in the repository, the pages of the web app, and how it is deployed.
 
-### Here is a list of references regarding agile design and documentation practices:
+> [!note] Summary:
+>
+> - **One pipeline, three ways in.** Source code goes through a static front end into a flat IR, then into the dependence graph, the slicer, the linters and the state insights. The web app, the `qslicer` command and the Python API all sit on top of that same pipeline.
+> - **Nothing is executed.** Both front ends rebuild the circuit by reading the code. The route that ran submitted Python was removed from the web app.
+> - **Everything after the IR is language-independent.** Qiskit and OpenQASM end up in the same `QuantumProgram`, so the graph, slicer, dependence checks and insights do not care which one came in.
 
-1. [Domain Driven Design](http://en.wikipedia.org/wiki/Domain_driven_design)
-2. [Design by Contract](http://en.wikipedia.org/wiki/Design_by_contract)
-3. [Document Continuously](http://agilemodeling.com/essays/documentContinuously.htm)
-4. [Look Ahead Modeling](http://agilemodeling.com/essays/modelAhead.htm)
-5. [Multiple Models](http://agilemodeling.com/artifacts/)
-6. [Quick Design Session](https://www.agilealliance.org/glossary/quickdesign/)
-7. [Simple Design](http://guide.agilealliance.org/guide/simple-design.html)
-8. [SOLID](http://en.wikipedia.org/wiki/SOLID_\(object-oriented_design\))
+---
 
-This table is just a small example of the type of designs or models you could and should develop over the course of your project. Update and edit this page and table to reflect your project.
+## Pipeline
 
-## Diagrams
+```mermaid
+flowchart LR
+    SRC["Quantum program<br/>.py or .qasm"] --> FE["Static front end<br/>Qiskit: our interpreter over the ast<br/>OpenQASM: reference parser + our interpreter"]
+    FE --> IR["Flat IR (QuantumProgram)<br/>one instruction per gate as it runs<br/>if / switch: a predicate and its guarded branches<br/>source span on every instruction"]
+    IR --> DG["Dependence graph<br/>4 rules on by default"]
+    DG --> SL["Slicer<br/>backward, forward, chop,<br/>per qubit, several at once"]
+    IR --> IN["State insights<br/>kickback, no effect, fixed outcomes,<br/>correlations, mirrored pairs"]
+    SRC --> LQ["Quick checks + LintQ port<br/>(read the Python source)"]
+    IR --> DC["Dependence checks<br/>(read the IR, QD01 reads the graph)"]
+    SL --> OUT["Web app, CLI, Python API, qslicer viz"]
+    IN --> OUT
+    LQ --> OUT
+    DC --> OUT
+```
 
-| Type | Description | Link |
-|------|-------------|------|
-| Sequence Diagram | A sequence diagram shows object interactions arranged in time sequence. It depicts the objects and classes involved in the scenario and the sequence of messages exchanged between the objects needed to carry out the functionality of the scenario. Article: [What is sequence diagram?](https://www.visual-paradigm.com/guide/uml-unified-modeling-language/what-is-sequence-diagram/) | [Project Sequence Diagram](https://gitlab.csi.miamioh.edu/2020-21-cse-sr-design/team1/cse-project-template/blob/master/Images/Basic_Sequence_Diagram_Example.pdf) |
-| Application Architecture | Article: [How to Create an Application Architecture Diagram](https://geekflare.com/create-application-architecture-diagram/) |  |
-| Workflow | Article: \[What is workflow? (https://www.lucidchart.com/blog/what-is-workflow)]A workflow diagram is a basic visual layout of a business process. Using it, you can represent the various tasks involved, as well as the team members who will execute these tasks. A workflow diagram is a great way to design, tweak, and analyze business processes. |  |
-| ERD | Article: [What is Entity Relationship Diagram (ERD)?](https://www.visual-paradigm.com/guide/data-modeling/what-is-entity-relationship-diagram/) |  |
-| Workflow Diagram | "A workflow diagram is a basic visual layout of a business process. Using it, you can represent the various tasks involved, as well as the team members who will execute these tasks." <br>[Workflow Diagrams: What are they and where to use them](https://kissflow.com/workflow/workflow-diagrams-jargon-free-guide/#:~:text=A%20workflow%20diagram%20is%20a,tweak%2C%20and%20analyze%20business%20processes.) | [Workflow Diagram Templates](https://www.smartdraw.com/workflow-diagram/examples/) |
-| Sitemap | A site map (or sitemap) is a list of pages of a web site. There are three primary kinds of site map: Site maps used during the planning of a Web site by its designers. Human-visible listings, typically hierarchical, of the pages on a site. Structured listings intended for web crawlers such as search engines. Article: [5 Easy Steps to Creating a Sitemap](https://www.quicksprout.com/creating-website-sitemap/) This article is specific to generating one after the site is created. You can create a basic one to help define requirements. | [Project Sitemap](https://gitlab.csi.miamioh.edu/2020-21-cse-sr-design/team1/cse-project-template/blob/master/Images/sitemap.pdf) |
-| State Diagram | "A state diagram shows the behavior of classes in response to external stimuli. Specifically a state diagram describes the behavior of a single object in response to a series of events in a system. Sometimes it's also known as a Harel state chart or a state machine diagram. This UML diagram models the dynamic flow of control from state to state of a particular object within a system." | [State Diagram](https://www.smartdraw.com/state-diagram/#:~:text=A%20state%20diagram%20shows%20the,or%20a%20state%20machine%20diagram.) |
+| Step | What happens | Wiki page |
+|---|---|---|
+| Parse | A static front end rebuilds the circuit and records where each instruction came from. Values only a run could decide are asked from the user. | [Static Parsing](Research/Static-Parsing) |
+| Build the graph | One rule per kind of dependence adds labelled edges | [Dependence Graph](Research/Dependence-Graph) |
+| Slice | Reachability on the graph, over the kinds the user picks | [Quantum Slicing](Research/Quantum-Slicing) |
+| Insights | One forward pass that proves what it can about each qubit | [State Insights](Research/Quantum-Slicing/State-Insights) |
+| Lint | Four registered linters, findings tied to lines and nodes | [Linting](Research/Linting) |
 
+## Components
+
+| Component | Where | Notes |
+|---|---|---|
+| IR | `qslicer/ir/` | `QuantumInstruction` (name, qubits, clbits, params, `SourceLocation`, metadata such as `guards`) and `QuantumProgram` |
+| Front ends | `qslicer/parsers/` | `staticqiskitparser.py` and `staticopenqasmparser.py` are what the app uses. The executing `qiskitparser.py` stays for comparison tests, and `openqasmparser.py` (`qiskit.qasm3`) is API-only |
+| Dependence rules | `qslicer/dependencies/` | One class per kind. Adding a kind needs only a new rule class (NFR-09) |
+| Dependence graph | `qslicer/dependence_graph.py` | A networkx `MultiDiGraph` and the rule profiles (`baseline` is the only one) |
+| Slicer | `qslicer/slicer.py` | `QuantumSlicer` and `SlicingCriterion` |
+| Insights | `qslicer/insights/` | `state.py` (state tracker), `mirrors.py`, `summary.py` (what the page and the viewer draw) |
+| Linters | `qslicer/lint/` | The registry, quick checks, dependence checks, the LintQ port and the CodeQL adapter |
+| Desktop viewer | `qslicer/viz/` | `qslicer viz`, a matplotlib window drawn like the web page's graph |
+| CLI | `qslicer/cli.py` | `lint`, `list`, `slice`, `rules`, `viz` |
+| Web app | `webapp/` | Flask routes (`app.py`), the bridge to `qslicer` (`analysis.py`), rule docs, benchmark, templates and plain JavaScript with no build step |
+| Benchmark | `benchmarks/` | `run_benchmark.py` and the vendored Bugs4Q programs |
+| Deployment | `deploy/` | nginx config and the systemd unit |
+
+## Web app pages
+
+| Page | What it is for |
+|---|---|
+| `/` | Landing page |
+| `/slicer` | The tool: the editor on the left, and the Graph, Instructions and Console tabs on the right |
+| `/lint` | Picks the lint rules and explains each one with a worked example and its fix |
+| `/quantum` | Quantum Info: background on quantum programs and the dependence graph for readers without a physics background |
+| `/team` | Who built it |
+| `/benchmark` | Grades the selected lint rules on Bugs4Q. Off unless the app is started with `--benchmark` or `QSLICER_BENCHMARK=1` |
+
+The page is dark by default, with a light theme (header toggle or `?theme=light`) and a grey, classic desktop look (`?theme=grey`).
+
+## Deployment
+
+- **nginx in front of gunicorn**, under a hardened systemd unit (`DynamicUser`, `IPAddressDeny=any`, memory and task caps, a read-only filesystem). nginx limits `/api/analyze` to 30 requests a minute per address and bodies to 2 MB. Windows uses `waitress` instead.
+- **One worker with several threads, on purpose.** The dependence graph cache lives in process memory, so a second worker would not recognise another's slice tokens.
+- **Nothing a visitor submits is executed**, since both front ends on the site are static.
+- Details are in the repository's `deploy/README.md`.
+
+## Release
+
+The package is built and published to TestPyPI and PyPI from `.github/workflows/release.yml` with trusted publishing, so no token is stored. The version lives only in `qslicer/__init__.py` (currently `0.2.0`). The steps are in the repository README under "Releasing".

@@ -3,7 +3,8 @@ This page records what the Bugs4Q benchmark is, how we run our linters against i
 > [!note] Summary:
 >
 > - Bugs4Q's 62 Qiskit bugs (each a buggy program and the program that fixed it) are in the repository and run from the web app's **Benchmark** page or `python benchmarks/run_benchmark.py`. The benchmark grades whichever lint rules are selected, across every linter at once, and compares them with recorded runs of other tools. Nothing is executed.
-> - Current result: **15 of 62 bugs detected** by the three built-in linters combined (quick checks 11, dependence checks 4, LintQ 1). Our LintQ port and the original LintQ give identical results.
+> - Current result (tool paper, commit `4a93bef`): **20 of 62 bugs detected** by the default rules, 12 of the 51 that are not rewrites. The quick checks account for 12 and the dependence checks for 8. The dependence checks are the most precise (45% of their warnings on a fault line). The original LintQ detects 1, and our port gives identical results.
+> - The static Qiskit front end now reads **78 of the 124** programs, 75 of them into a non-empty circuit.
 > - **Bugs4Q is not what we need.** Most of its bugs are bugs *in Qiskit* or advanced misuse, not the mistakes students make; 9 of our 15 detections come from removed- or unknown-API checks; the beginner-like Stack Overflow bugs score 0 of 7.
 > - **Decision:** keep Bugs4Q as a regression check and as the way to compare against LintQ, but do not optimize for it. Build a benchmark of student-style bugs instead (see [Next steps](#next-steps)); the team is choosing the bug classes.
 
@@ -62,6 +63,25 @@ The LintQ port gives exactly the original's 190 warnings on 239 test programs (L
 
 ## Results
 
+### Current results (tool paper)
+
+From the evaluation in our tool demonstration paper: QSlicer at commit `4a93bef` (2026-11-17), Bugs4Q at `bb853b8`, Qiskit 2.6.0, the **default rules** (quick checks and dependence checks; LintQ off), and nothing executed. 51 of the 62 bugs are not rewrites.
+
+| Tool | Detected (of 62) | Not rewrites (of 51) | Warnings on buggy programs | On a fault line |
+|---|---|---|---|---|
+| Default rules combined | **20** | 12 | – | – |
+| Quick checks | 12 | 6 | 145 | 32% |
+| Dependence checks | 8 | 6 | 55 | 45% (36% outside rewrites) |
+| LintQ (original, CodeQL, recorded) | 1 | 0 | 21 | 19% |
+
+Half of the quick checks' detections are on rewrites, since many Bugs4Q programs use APIs that Qiskit has since removed. Most of the gain since the 2026-11-05 run below came from QS017, QD11 and QD12 and the front end reading more programs.
+
+**Front-end coverage.** The Qiskit front end reads 78 of the 124 programs, 75 into a non-empty circuit. Of the other 46, 19 build no circuit the parser can find, 14 would fail when run or are not Python 3, and 13 use features it does not model yet.
+
+**Slices.** On the 100 programs the front ends read into a circuit (the 25 examples bundled at that commit and 75 Bugs4Q programs), a backward slice from each of the 200 measurements keeps a median of 57% of the program (54% following qubit data alone), and all but six leave out part of the program. Eleven bugs are fixed by an edit, read by the front end, and have both a measurement and an instruction on a fault line. In five the fault is a measurement, which its own slice keeps trivially. In the other six, the smallest measurement slice containing a fault line keeps 42% to 100% of the program, 68% at the median. See [Quantum Slicing](Research/Quantum-Slicing).
+
+### Earlier run: 2026-11-05, all three linters
+
 Qiskit 2.6.0, all rules of the three built-in linters selected (`python benchmarks/run_benchmark.py --rules quick,dependence,lintq`), at commit `93320e3` on 2026-11-05. The static parser reads 50 of the 124 programs (48 before it followed `if __name__ == "__main__":` blocks; see below). Earlier results, under the rule codes in use at the time, are in [What we changed because of it](#what-we-changed-because-of-it).
 
 | Tool | Detected (of 62) | Excluding rewrites | Hit | Programs warned | Warnings buggy / fixed | Warnings on a fault line |
@@ -105,7 +125,7 @@ Our goal is a tool that helps students debug the circuits they write. Bugs4Q mea
 1. **Most of its bugs are not student bugs.** 37 of the 62 are GitHub issues filed against Qiskit, many of them bugs in Qiskit or its transpiler, where the user's code was reasonable. Many of the rest are advanced usage: simulator options, noise models, plotting, pulse schedules. A linter for student circuits should not be expected to catch these.
 2. **What it rewards is version migration.** 8 of our 13 detections come from "this API was removed" checks: the fix simply updated the program to newer Qiskit. That matters for students copying old tutorials, and we added a rule for it (QS011), but it says little about whether we help with wrong circuits.
 3. **The bugs that look like student bugs are wrong-output bugs a pattern linter rarely sees.** A QFT with the wrong angles, reversed bit order, a missing initialization: legal programs that compute the wrong thing. The Stack Overflow bugs, the closest to beginners' questions, score 0 of 7.
-4. **Old code is hard to read statically.** Bugs4Q targets Qiskit versions from 0.5 onwards. Our static parser models current Qiskit (2.6.0) and reads 47 of the 124 programs; the rest use APIs that no longer exist, or build no circuit at all.
+4. **Old code is hard to read statically.** Bugs4Q targets Qiskit versions from 0.5 onwards. Our static parser models current Qiskit (2.6.0) and now reads 78 of the 124 programs (it read 47 when this page was first written); the rest build no circuit it can find, would fail when run, or use features it does not model yet.
 5. **Ground truth is a diff.** The changed lines are not always the fault, and 11 fixes rewrite most of the program.
 
 So the Bugs4Q numbers mostly tell us how much old-API code there is, not how good our checks are for students.
@@ -136,6 +156,8 @@ Their effect, all rules of the three linters selected:
 The 57 kata bugs still missed are mostly wrong-logic bugs (`AssertionError`: the wrong gate, a wrong control, a missing step) that no rule can see without knowing what the circuit is for. Bugs4Q's count does not move because its remaining bugs are in Qiskit itself or need execution, as described above; its extra warnings are the new rules reporting old APIs that many Bugs4Q fixes still use.
 * **`from qiskit import *`:** the static parser now treats a star-imported name it does not model (such as `transpile`) as an opaque value, as it already did for an explicit import, instead of failing. That took Bugs4Q coverage from 26 to 47 of 124 programs.
 * **Following `main()` (2026-11-05):** the static parser now reads `if __name__ == "__main__":` blocks and takes `argparse` defaults, as a run with no arguments would. That took coverage from 48 to 50 of 124 programs. The two new programs add dependence warnings (29 / 18 to 31 / 22) but no detections, so precision moved from 41% to 39% for the dependence checks and from 31% to 30% overall.
+* **QS017, QD11 and QD12 (2026-11-10):** a circuit changed after it was run, a quantum state read from a circuit that measures, and classical bits nothing writes. QD06 moved to the line where counts are read. Bugs4Q detections went from 15 to 19 with these.
+* **`if_test` bodies and resets (2026-11-09):** the bodies of `if_test` and `switch` became their own nodes with control dependence, and an unconditional reset now cuts its wire, so QD01 also reports gates that only feed a reset. This is what lets QD01 point at the ancillas in the Grover bug (Stack Exchange 5959) walked through on [Quantum Slicing](Research/Quantum-Slicing).
 * **Qiskit is frozen at 2.6.0**, pinned in `requirements.txt` with the Aer and QASM3-import versions it was tested with; a test fails if a different version is installed. Moving versions is a deliberate change (see the README's "Supported Qiskit version").
 
 ## Next steps
@@ -151,7 +173,7 @@ No published dataset of novice Qiskit mistakes was found. The closest work catal
    * **False alarms:** on the 151 correct reference solutions, all rules combined warn on 132, mostly QS001 "No circuit" and QS005 "No measurement" on functions that return an unmeasured circuit. That is a false-alarm check on its own, and shows the quick checks assume script-style code.
    * **Related:** [Qiskit QuantumKatas](https://github.com/qiskit-community/Qiskit-QuantumKatas) ([arXiv:2605.27210](https://arxiv.org/abs/2605.27210)) has 350 tasks with tests, adapted from Microsoft's teaching katas, so closer to course exercises, but it is CC BY-NC-SA.
 3. **More Stack Exchange bugs.** Bugs4Q's 18 Quantum Computing Stack Exchange bugs were our best source (8 detected), and the site has thousands of `qiskit` questions. Query the [Stack Exchange Data Explorer](https://data.stackexchange.com/quantumcomputing) or the data dump for questions with code, an accepted answer with code, and wording such as "wrong result" or "expected ... but got"; the asker's code is the buggy program and the answer's is the fix. Each needs reading to keep the circuit-logic bugs and to make the snippets runnable. Posts are CC BY-SA, so each manifest entry needs attribution.
-4. **Real student bugs from the course**, with the instructor's agreement and students' consent: an opt-in "save as bug report" button on the slicer that stores a student's buggy and later fixed versions, in the format the benchmark already takes. If the course uses an autograder (Gradescope, GitHub Classroom), each student's failing submissions followed by a passing one are already buggy and fixed pairs judged by tests, which would give far more bugs than the button; that needs anonymisation and probably ethics approval as well.
+4. **Real student bugs from the course**, with the instructor's agreement and students' consent (we are considering working with the instructors of QTM 161, Miami's introductory quantum computing course): an opt-in "save as bug report" button on the slicer that stores a student's buggy and later fixed versions, in the format the benchmark already takes. If the course uses an autograder (Gradescope, GitHub Classroom), each student's failing submissions followed by a passing one are already buggy and fixed pairs judged by tests, which would give far more bugs than the button; that needs anonymisation and probably ethics approval as well.
 5. **Keep the useful part of Bugs4Q:** report the Stack Overflow and Stack Exchange bugs (25) apart from the GitHub issues.
 6. **Public notebooks and coursework repositories.** Qiskit notebooks on GitHub (summer schools, the IBM Quantum Challenge, course homework) saved with a traceback in a cell's output give crash bugs; small repositories where a commit such as "fix measurement" changes the circuit give wrong-output bugs. The data is noisy, and only permissively licensed repositories can be used.
 7. **A false-alarm check on real code:** LintQ's authors published their evaluation dataset of real Qiskit programs; without bug labels it cannot score detection, but it shows how noisy each rule is.
@@ -176,7 +198,7 @@ The same runs from the **Benchmark** page of the web app, where each bug opens t
 ## Limitations
 
 * **Detection is automatic.** "A warning on a fault line that the fix silences" stands in for reading each warning; the per-bug table on the Benchmark page shows every warning so it can be checked by hand.
-* **One snapshot:** Bugs4Q at `bb853b8`, Qiskit 2.6.0, LintQ at `481ca24` with CodeQL 2.11.2.
+* **One snapshot:** Bugs4Q at `bb853b8`, Qiskit 2.6.0, LintQ at `481ca24` with CodeQL 2.11.2. The current results are at QSlicer commit `4a93bef`; later commits have not been re-run.
 * **Static reading of old code:** programs written for removed APIs are read as far as the static parser can; a real run on Qiskit 2.6.0 would fail on many of them.
 
 Related: the repository's `README.md` ("Linters and the Bugs4Q benchmark"), `benchmarks/bugs4q/README.md`, `qslicer/lint/lintq/README.md`.

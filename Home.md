@@ -1,31 +1,36 @@
-> [!note] Welcome!
+This wiki holds the research, requirements and design notes for **QSlicer**, our capstone tool for slicing quantum programs.
+
+> [!note] Summary:
 >
-> Update this and subsequent pages for your purposes. I have provided links and a directory structure for project and product documentation to help you get started.
+> - **What it is.** QSlicer reads a Qiskit (Python) or OpenQASM 2/3 program **without running it**, builds a dependence graph of its instructions, and slices it: backward, forward, on a qubit, from several instructions at once, or as a chop between two instructions. Every node is linked back to the source line that made it.
+> - **Linters.** 29 lint rules run by default on Python (18 quick checks, 11 dependence checks; the 11 dependence checks also run on OpenQASM), and a port of LintQ can be turned on. Findings are marked on the graph.
+> - **Where it lives.** A web app, a `qslicer` command, and a Python package (`pip install qslicer`, version 0.2.0, pinned to Qiskit 2.6.0).
+> - **Where it stands.** We wrote it up as a tool demonstration paper, evaluated on the 62 Bugs4Q bugs. The main open items are leaving uncomputed gates out of slices, an entanglement rule that is on by default, and a benchmark of student-style bugs.
 
-### References
+---
 
-Here are some links to content that may be useful in understanding how the project will run over the two semesters.
+### Links
 
-- [**Capstone Instructional Design**](https://docs.google.com/spreadsheets/d/183YB8Pbc8Ul39Z4eJ9XBwlSvDCGjMY-R8jl1lXyw6ng/edit?usp=sharing) - this includes recommended work and deliverables during kickoff, early **planning**, **recurring sprints**, and project closing
-- [**Agile Practices Lookup**](https://docs.google.com/spreadsheets/d/1WGE3cQlobcOyZG_X56LXS5L02sQf7xnx7w75l54iq7A/edit?usp=sharing) - includes links for a vast variety of exercises, disciplines, deliverables, and designs you can use over the course of the project. Each is related to the specific agile principles it pertains to.
+| What | Where |
+|---|---|
+| Public web app | https://qslicer.calebturner.dev |
+| Source (GitHub mirror) | https://github.com/TheLuminec/qslicer |
+| Demo video | https://youtu.be/JzMDUUVenLM |
+| Package | `pip install qslicer` |
 
-### Building your wiki
+### Where to start
 
-- [**GitLab Markdown**](https://docs.gitlab.com/ee/user/markdown.html)
-- Two (2) **wiki templates** have been created for your use. Feel free to create your own so there is a standard across your wiki and the various authors.
-- There aren't as many options as some sites but use what's available to present information in an organized and easy to read format.
-- Pretty early in the project and throughout, you will replace the content provided in this template (the pages and the sidebar) with your own content. This should be done in a timely manner.
+- **New to the project:** [Charter](Project-Documentation/Charter), then [Product Designs](Product-Documentation/Product-Designs) for how the pieces fit together.
+- **New to quantum:** [Entanglement](Research/Entanglement), [Uncomputation](Research/Uncomputation), then [Quantum Dependencies](Research/Quantum-Dependencies).
+- **Working on the slicer:** [Dependence Graph](Research/Dependence-Graph), [Quantum Slicing](Research/Quantum-Slicing) and [State Insights](Research/Quantum-Slicing/State-Insights).
+- **Working on the front ends:** [Static Parsing](Research/Static-Parsing).
+- **Working on lint rules:** [Linting](Research/Linting) and [Bugs4Q Benchmark](Research/Bugs4Q-Benchmark).
+- **Working on speed:** [Performance Optimizations](Product-Documentation/Performance-Optimizations).
 
-### Hierarchical links
+The repository's `README.md` and `webapp/README.md` are the reference for commands, the API and the web page. This wiki is for the reasoning behind them.
 
-Read about building [hierarchical links](https://docs.gitlab.com/ee/user/markdown.html#wiki---hierarchical-link). This will help keep the wiki organized. For example:
+### Course references
 
-- [**Project Documentation**](/Project%20Documentation) - you might store material specific to the class here.
-- [**Product Documentation**](/Product%20Documentation) - you might store all documentation pertaining to the product development here.
-  - [Designs](./Product%20Documentation/Product%20Designs) - you might store and version control product designs here
-
-### Wiki Navigation
-
-To navigate your wiki, the \_sidebar page \[[Customizing the Sidebar](https://docs.gitlab.com/ee/user/project/wiki/#customizing-sidebar)\] has been implemented. There are two primary benefits to this approach. First, the standard wiki file structure on the right margin is a little awkward to navigate. Content is listed in an hierarchical structure sorted alphabetically. This order may be detrimental to understanding or navigating the content. In the \_sidebar markdown file, you can create the levels, layouts and available links in a specific manner. Second, you may want to include links to shared drives or other external resources. The default navigation only provides links to local wiki pages.
-
-To manage the \_sidebar, use the gear icon by 'Pages' to access it.
+- [**Capstone Instructional Design**](https://docs.google.com/spreadsheets/d/183YB8Pbc8Ul39Z4eJ9XBwlSvDCGjMY-R8jl1lXyw6ng/edit?usp=sharing) - recommended work and deliverables during kickoff, early **planning**, **recurring sprints**, and project closing
+- [**Agile Practices Lookup**](https://docs.google.com/spreadsheets/d/1WGE3cQlobcOyZG_X56LXS5L02sQf7xnx7w75l54iq7A/edit?usp=sharing) - exercises, disciplines, deliverables, and designs, each tied to the agile principles it pertains to
+- [**GitLab Markdown**](https://docs.gitlab.com/ee/user/markdown.html) and [customizing the sidebar](https://docs.gitlab.com/ee/user/project/wiki/#customizing-sidebar) - the sidebar is edited from the gear icon by 'Pages'

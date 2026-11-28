@@ -81,7 +81,7 @@ NFR-04 replaces draft A's blanket ban on executing uploaded code, which contradi
 
 ## **Verification and validation requirements**
 
-Every requirement above gets a verification method and a recorded result before delivery (IEEE 1012). The repository now has a test suite (`tests/`: about 1,370 Python tests, with the JavaScript unit tests run under Node), including unit tests for every dependency rule and the slicer (VV-03). Tests that verify a requirement are tagged with it (`@pytest.mark.requirement("FR-05")`), which is the start of the traceability matrix (VV-02).
+Every requirement above gets a verification method and a recorded result before delivery (IEEE 1012). The repository has a test suite (`tests/`: at version 0.2.0, 1,669 pytest tests pass, one is skipped and three are expected failures, with the JavaScript unit tests run under Node), including unit tests for every dependency rule and the slicer (VV-03). Tests that verify a requirement are tagged with it (`@pytest.mark.requirement("FR-05")`), which is the start of the traceability matrix (VV-02). The three expected failures are the open requirements below, kept as strict `xfail`s in `tests/webapp/test_webapp_requirement_gaps.py`, so one that starts passing fails the run.
 
 | ID | Requirement |
 |----|-------------|
@@ -104,5 +104,23 @@ These come from the charter's success criteria and back the claim that the entan
 |----|-------------|
 | EV-01 | The slicer shall run on at least 5 benchmark programs from QASMBench or MQT Bench. |
 | EV-02 | For each benchmark, the report shall record slice size with and without the entanglement rule. |
+
+## **Status (November 2026)**
+
+Most requirements are met. These are the ones that are open or that changed from what is written above:
+
+| ID | Status | Notes |
+|----|--------|-------|
+| FR-02, FR-06 | Met, wider | The static OpenQASM front end reads OpenQASM 2 as well as 3, and more of OpenQASM 3 than `qiskit.qasm3` does. |
+| FR-10 | Open | Only the `baseline` rule profile exists, and the entanglement and phase rules ship disabled, so there is nothing to toggle yet. Strict `xfail`. |
+| FR-11 | Met | `ControlClassicalRule` links an `if_test` or `switch` predicate to every instruction in its branches. It is on by default. |
+| FR-12, FR-13 | Met, wider | Besides backward and forward slices, the slicer does chops, slices on a qubit (from its last measurement), and several backward slices at once. See [Quantum Slicing](Research/Quantum-Slicing). |
+| FR-16 | Open | An entangling gate that is undone before the criterion stays in the slice. That is imprecise but safe. This is the first thing on the list of future work. Strict `xfail`. |
+| FR-17, FR-18 | Changed | Entanglement groups are not a slicing input. The state tracker keeps "may be correlated" groups and shows them as hints on a slice. See [State Insights](Research/Quantum-Slicing/State-Insights). |
+| FR-22 | Partly met | PNG export of the graph works. JSON export of a slice does not exist on the page, though the API returns JSON. Strict `xfail`. |
+| NFR-03 | Met | The Shor example (12,821 instructions) rebuilds and builds its graph in about 2 s, and a slice takes about 8 ms. |
+| NFR-04, NFR-05 | Met, stricter | Submitted Python is never executed. The executing route was removed from the web app, and the API refuses it with `execution_disabled`. |
+| NFR-11 | Changed | The core also needs `openqasm3` for the OpenQASM front end. The package asks for `qiskit>=2.6,<2.7`, and `requirements.txt` pins the exact 2.6.0 versions the tests run on. |
+| EV-01, EV-02 | Changed | The evaluation used the 62 Bugs4Q bugs instead of QASMBench or MQT Bench, and measured slice size with the default rules and with qubit data alone, not with the entanglement rule. See [Bugs4Q Benchmark](Research/Bugs4Q-Benchmark). |
 
 ![image](uploads/4c91f974e5a307ac176ceeb6f410530d/image.png)
