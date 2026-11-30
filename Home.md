@@ -20,6 +20,7 @@ This wiki holds the research, requirements and design notes for **QSlicer**, our
 
 ### Where to start
 
+- **Taking over the project:** [Handoff](Project-Documentation/Handoff), then the [Developer Guide](Project-Documentation/Developer-Guide) to get it running.
 - **New to the project:** [Charter](Project-Documentation/Charter), then [Product Designs](Product-Documentation/Product-Designs) for how the pieces fit together.
 - **New to quantum:** [Entanglement](Research/Entanglement), [Uncomputation](Research/Uncomputation), then [Quantum Dependencies](Research/Quantum-Dependencies).
 - **Working on the slicer:** [Dependence Graph](Research/Dependence-Graph), [Quantum Slicing](Research/Quantum-Slicing) and [State Insights](Research/Quantum-Slicing/State-Insights).
@@ -27,7 +28,7 @@ This wiki holds the research, requirements and design notes for **QSlicer**, our
 - **Working on lint rules:** [Linting](Research/Linting) and [Bugs4Q Benchmark](Research/Bugs4Q-Benchmark).
 - **Working on speed:** [Performance Optimizations](Product-Documentation/Performance-Optimizations).
 
-The repository's `README.md` and `webapp/README.md` are the reference for commands, the API and the web page. This wiki is for the reasoning behind them.
+Setup, testing, the API and deployment are in [Project Documentation](Project-Documentation), and the repository's `README.md`, `webapp/README.md` and `deploy/README.md` say the same next to the code. The Research pages hold the reasoning behind them.
 
 ### Course references
 

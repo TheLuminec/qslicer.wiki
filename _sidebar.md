@@ -2,8 +2,15 @@
 
 ### Project Documentation
 
+- [Handoff](Project-Documentation/Handoff)
 - [Charter](Project-Documentation/Charter)
 - [Working Agreement](Project-Documentation/Working-Agreement)
+- [Milestone Plan](Project-Documentation/Milestone-Plan)
+- [Risk Management](Project-Documentation/Risk-Management)
+- [Developer Guide](Project-Documentation/Developer-Guide)
+- [Testing and CI](Project-Documentation/Testing-and-CI)
+- [API Reference](Project-Documentation/API-Reference)
+- [Deployment and Release](Project-Documentation/Deployment-and-Release)
 
 ### Product Documentation
 

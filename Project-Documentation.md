@@ -18,3 +18,23 @@ Here is some typical content but you should be prepared to add content that is r
 | Cost | Details how the project's budget will be managed, including cost estimation, budgeting, and cost control. \[Not typically relevant in capstone\] |
 | Risk | Identify, analyze, and manage potential risks that could impact the project.  Any high impact, high probability risks should have a mitigation strategy implement, which you will se on the Kanban board. |
 
+
+---
+
+## QSlicer project documentation
+
+The project closed in November 2026. If you are taking it over, start with the **[Handoff](Project-Documentation/Handoff)**.
+
+| Page | What it covers |
+|---|---|
+| [Handoff](Project-Documentation/Handoff) | Product purpose, where everything lives, tech stack, state at close, constraints, open work, and a first week for a new team |
+| [Charter](Project-Documentation/Charter) | Vision, mission, success criteria, standards |
+| [Working Agreement](Project-Documentation/Working-Agreement) | Communication, definition of done, roles, decisions |
+| [Milestone Plan](Project-Documentation/Milestone-Plan) | What was built when, and the result against each success criterion |
+| [Risk Management](Project-Documentation/Risk-Management) | The risks a new team inherits, and their mitigations |
+| [Developer Guide](Project-Documentation/Developer-Guide) | Setting up a machine and an IDE, the repository, building the package, common changes |
+| [Testing and CI](Project-Documentation/Testing-and-CI) | The test suites, how to run and write tests, and the release workflow |
+| [API Reference](Project-Documentation/API-Reference) | The `qslicer` command, the Python API and the JSON API |
+| [Deployment and Release](Project-Documentation/Deployment-and-Release) | Installing, hosting the web app, updating a host, and publishing to PyPI |
+
+The product itself (requirements, designs, performance) is under [Product Documentation](Product-Documentation), and the reasoning behind the slicer under [Research](Research).
