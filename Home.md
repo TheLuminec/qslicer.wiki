@@ -1,4 +1,5 @@
 This wiki holds the research, requirements and design notes for **QSlicer**, our capstone tool for slicing quantum programs.
+As this wiki was written for GitLab links and some features are broken in Github Wiki.
 
 > [!note] Summary:
 >
